@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forty Invitational</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clubhouse broadcast — confident, readable from across a room
+   IDEA: the hand-operated tournament scoreboard beside the 18th green
+   PICTURE: the Cup board — two team blocks racing to the clinch line
+   COLOUR and TYPE: fairway green field, white boards, flag-yellow accent, red under par; Barlow Condensed numbers + Barlow
+   LAYOUT: green band header with tabs, boards stacked below; TV mode fills a 16:9 screen */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#06120c);--panel:light-dark(#f2f6f3,#0d1f16);--ink:light-dark(#0c1a13,#eaf2ec);--mute:light-dark(#55665c,#9db3a5);
+--line:light-dark(#d5e0d8,#1f3829);--green:#0b3b29;--green2:#12553b;--flag:#f4c20d;--red:light-dark(#c62828,#ff6b5e);--card:light-dark(#fff,#0a1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+.num,.big,h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+header{background:var(--green);color:#fff;padding:18px max(4vw,16px) 0}
+.htop{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:#cfe3d6;font-size:15px}
+.sync{font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.12);white-space:nowrap}
+.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--flag);margin-right:6px}
+.sync.live i{background:#4ade80}
+nav{display:flex;gap:2px;overflow-x:auto;max-width:1240px;margin:14px auto 0;scrollbar-width:none}
+nav a{flex:none;color:#d7e8dd;text-decoration:none;padding:10px 14px;min-height:44px;display:flex;align-items:center;border-radius:8px 8px 0 0;font-weight:600}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 60px;font-size:16px}
+.note{background:var(--flag);color:#1b1500;padding:10px max(4vw,16px);font-size:15px}
+.board{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.1em 1.2em;margin-bottom:1.1em}
+.board h2{font-size:1.65em;line-height:1.05;margin:0 0 .5em;font-weight:700}
+.board h3{margin:1em 0 .4em;font-size:1.05em}
+.muted{color:var(--mute)}.small{font-size:.85em}
+.row{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.sp{justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:2.75em;padding:.4em 1em;cursor:pointer;font-weight:600}
+.btn,a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.chips{display:flex;gap:.4em;overflow-x:auto;padding-bottom:.3em;margin-bottom:.9em}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:2.75em;padding:.3em 1em;cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:middle;margin-right:.35em}
+.tag{display:inline-block;font-size:.75em;font-weight:700;padding:.1em .5em;border-radius:6px;color:#fff;vertical-align:middle}
+/* cup board */
+.cup{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0;border-radius:16px;overflow:hidden;margin-bottom:1.1em;color:#fff}
+.cup .tm{padding:1em 1.2em;display:flex;flex-direction:column;gap:.2em}
+.cup .tm.b{text-align:right;align-items:flex-end}
+.cup .tn{font:700 1.6em/1.05 "Barlow Condensed",sans-serif}
+.cup .big{font-size:clamp(64px,10vw,120px);font-weight:700;line-height:.9}
+.cup .mem{font-size:.92em;opacity:.92}
+.cup .mid{background:var(--green);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:1em;text-align:center;min-width:8em}
+.cup .mid .cond{font-size:1.5em;font-weight:700;color:var(--flag);line-height:1}
+.bar{grid-column:1/-1;height:1.2em;background:var(--green);border-top:5px solid var(--green);position:relative;display:flex}
+.bar span{height:100%}.bar .gap{flex:1}
+.bar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;background:var(--flag)}
+@media(max-width:600px){.cup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cup .mid{grid-column:1/-1;grid-row:2;flex-direction:row;gap:.8em}.bar{grid-row:3}}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.45em .5em;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:.8em;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right}td.c,th.c{text-align:center}
+.lb td{font-size:1.05em}.lb .pts{font:700 1.5em/1 "Barlow Condensed",sans-serif}
+.lb .pos{font:700 1.3em/1 "Barlow Condensed",sans-serif;width:2em}
+.under{color:var(--red)}
+/* matches */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:.8em}
+.match{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5em;padding:.7em .8em}
+.mh .s{font-weight:600;line-height:1.25}.mh .s.b{text-align:right}
+.mh .st{font:700 1.25em/1.05 "Barlow Condensed",sans-serif;text-align:center;padding:.25em .6em;border-radius:8px;color:#fff;background:#6b7d72;white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(18,1fr);gap:2px;padding:0 .8em .8em}
+.strip i{height:.55em;border-radius:2px;background:var(--line)}
+/* draft */
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:1em}
+@media(max-width:760px){.dgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dgrid .pool{grid-column:1/-1;grid-row:1}}
+.side{border-radius:14px;padding:.9em;color:#fff}
+.side h3{margin:0 0 .5em;font:700 1.5em/1.05 "Barlow Condensed",sans-serif}
+.slot{background:rgba(255,255,255,.14);border-radius:10px;padding:.55em .7em;margin-bottom:.45em;min-height:2.9em;display:flex;justify-content:space-between;align-items:center;gap:.5em}
+.slot.empty{border:2px dashed rgba(255,255,255,.4);background:none;opacity:.8}
+.pool .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5em),1fr));gap:.6em}
+.pcard{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:.8em;text-align:left;cursor:pointer;min-height:5em}
+.pcard:hover:not(:disabled){border-color:var(--flag)}
+.pcard b{display:block;font:700 1.35em/1.1 "Barlow Condensed",sans-serif}
+.clock{background:var(--flag);color:#1b1500;border-radius:12px;padding:.6em .9em;margin-bottom:.8em;font-weight:700;font-size:1.1em}
+/* score entry */
+.holes{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.3em;margin-bottom:.8em}
+.holes button{min-height:2.75em;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-weight:700}
+.holes button.done{background:var(--panel);color:var(--mute)}
+.holes button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.hhead{display:flex;justify-content:space-between;align-items:center;gap:.5em;margin-bottom:.6em}
+.hhead .cond{font-size:2.2em;font-weight:700;line-height:1}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 3.2em 3.6em 3.2em;align-items:center;gap:.5em;padding:.55em 0;border-bottom:1px solid var(--line)}
+.prow .nm{font-weight:600;line-height:1.2;border-left:5px solid var(--line);padding-left:.55em}
+.prow .gv{font:700 2.1em/1 "Barlow Condensed",sans-serif;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:1.6em;cursor:pointer;padding:.1em 0}
+.prow .pm{min-height:2.9em;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:1.4em;font-weight:700;cursor:pointer}
+.strk{color:var(--red);letter-spacing:1px;font-size:.9em}
+/* scorecard */
+.sc td,.sc th{padding:.3em .35em;text-align:center;font-size:.92em}
+.sc td:first-child,.sc th:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.sc .tot{font-weight:700;background:light-dark(#e6eee8,#13291d)}
+.sc sup{color:var(--red);font-size:.7em}
+.sc .wA,.sc .wB{color:#fff;font-weight:700}
+/* forms */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:.7em}
+label.f{display:flex;flex-direction:column;gap:.2em;font-size:.85em;color:var(--mute);font-weight:600}
+input,select,textarea{font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:.5em .6em;min-height:2.75em;color:var(--ink);width:100%}
+input[type=color]{padding:.2em;width:3.2em}
+input[type=checkbox]{width:1.4em;min-height:1.4em}
+.ptable input,.ptable select{min-width:5em}
+.warnt{color:var(--red);font-size:.85em}
+details summary{cursor:pointer;font-weight:700;min-height:2.75em;display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.7em 1.1em;border-radius:10px;z-index:9;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+/* TV */
+body.tv header,body.tv .note{display:none}
+body.tv main{max-width:none;padding:2vw 3vw;font-size:1.45vw;min-height:100vh}
+body.tv .mh{padding:.9em 1em}body.tv .mh .s{font-size:1.35em}body.tv .mh .st{font-size:1.9em}body.tv .strip i{height:.9em}
+body.tv .mgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,26em),1fr))}body.tv .lb td{padding:.5em .6em}
+body.tv .board{border-radius:1em}
+.tvbar{position:fixed;right:1vw;bottom:1vw;display:flex;gap:.4em;z-index:5;opacity:.35;transition:opacity .2s}
+.tvbar:hover,.tvbar:focus-within{opacity:1}
+.tvtitle{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1em;gap:1em}
+.tvtitle h2{font:700 3.2em/1 "Barlow Condensed",sans-serif;margin:0}
+body.tv .cup .big{font-size:9em}
+body.tv .cup .tn{font-size:2.6em}
+@media(max-width:600px){main{padding-top:14px}.prow{grid-template-columns:minmax(0,1fr) 2.9em 3.3em 2.9em}}
+@media(prefers-reduced-motion:no-preference){.match,.pcard,.slot{transition:transform .25s,border-color .2s}.pcard:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="htop">
+    <div><h1 id="title">Forty Invitational</h1><div class="sub" id="sub">Reunion Resort · Kissimmee, Florida</div></div>
+    <div class="sync" id="sync"><i></i><span>Connecting…</span></div>
+  </div>
+  <nav id="tabs" aria-label="Sections"></nav>
+</header>
+<div class="note" id="note" hidden></div>
+<main id="app"><div class="board">Loading the board…</div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="sync.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const pts=n=>{n=+n||0;const d=Math.round(n*2);if(Math.abs(n*2-d)<1e-6){const w=Math.floor(d/2);return d%2?(w?w:'')+'½':String(w);}return n.toFixed(1);};
+const toPar=n=>n===0?'E':n>0?'+'+n:String(n);
+
+const FORMATS={
+  fourball:{label:'Four-Ball',kind:'match',size:2,desc:'2 v 2 match play. Better net ball of each side wins the hole.'},
+  lowhigh:{label:'Low-High',kind:'lowhigh',size:2,desc:'2 v 2. Two points per hole: low net vs low net, high net vs high net. Most points wins.'},
+  aggregate:{label:'Aggregate',kind:'match',size:2,agg:true,desc:'2 v 2 match play. Both net scores are added on every hole.'},
+  singles:{label:'Singles',kind:'match',size:1,desc:'1 v 1 net match play.'},
+  stableford:{label:'Stableford Shootout',kind:'field',size:1,desc:'Individual net Stableford. You play all 7 others at once: beat a player, earn a share.'},
+  netstroke:{label:'Net Stroke Shootout',kind:'field',size:1,desc:'Individual net stroke play against all 7 others at once.'},
+  twoball:{label:'Two-Ball Stableford',kind:'final',desc:'Both partners’ net Stableford points count on every hole. Highest total wins.'},
+  bbstbl:{label:'Best-Ball Stableford',kind:'final',desc:'Better net Stableford score of the pair counts on every hole.'},
+  bbstroke:{label:'Best-Ball Net Stroke',kind:'final',low:true,desc:'Better net score of the pair counts on every hole. Lowest total wins.'}
+};
+const RFMT=['fourball','lowhigh','aggregate','singles','stableford','netstroke'],FFMT=['twoball','bbstbl','bbstroke'];
+const METHODS={captains:'Seeds 1–4 each draft a partner from seeds 5–8',open:'Top remaining seed picks any partner',balanced:'Automatic: 1+8, 2+7, 3+6, 4+5'};
+const VIEWS=[['leaderboard','Leaderboard'],['rounds','Rounds'],['score','Enter scores'],['cards','Scorecards'],['draft','Draft'],['prizes','Prizes'],['setup','Setup'],['tv','TV mode']];
+
+function template(){
+  const par=[4,4,3,5,4,4,3,4,5,4,3,4,5,4,4,3,4,5],si=[7,11,15,1,9,3,17,13,5,8,16,2,6,12,4,18,14,10];
+  const co=(id,name)=>({id,name,tee:'Tees TBD',rating:72,slope:130,par:[...par],si:[...si],tbd:true});
+  const rd=(name,course,format,allow,cup)=>({name,course,format,allow,cup,when:'',order:{A:[],B:[]}});
+  return {name:'The Forty Invitational',honoree:'',venue:'Reunion Resort · Kissimmee, Florida',current:1,skinsCarry:true,
+    players:Array.from({length:8},(_,i)=>({id:'p'+(i+1),name:'Player '+(i+1),hi:6+i*2})),
+    courses:[co('watson','Watson Course'),co('palmer','Palmer Course'),co('nicklaus','Nicklaus Course')],
+    rounds:[rd('Round 1 · Four-Ball','watson','fourball',90,2),rd('Round 2 · Low-High','palmer','lowhigh',90,2),
+      rd('Round 3 · Singles','nicklaus','singles',100,1),rd('Round 4 · Stableford Shootout','watson','stableford',95,4),
+      rd('Final · Two-Ball Stableford','palmer','twoball',90,0)],
+    teams:{A:{name:'Team Blue',color:'#1f5fbf'},B:{name:'Team Red',color:'#c8322a'}},
+    captains:{A:'p1',B:'p2'},firstPick:'A',
+    final:{method:'captains',head:[3,2,1,0]},
+    prizes:[{k:'cup',label:'Cup — each player on the winning team',amt:0},{k:'champ',label:'Champions — winning final pair (each)',amt:0},
+      {k:'medal',label:'Medalist — most net Stableford points, all 5 rounds',amt:0},{k:'lownet',label:'Low net — each round',amt:0},
+      {k:'skins',label:'Skins pot — each round',amt:0},{k:'ctp',label:'Closest to the pin — each round',amt:0},{k:'ld',label:'Long drive — each round',amt:0}]};
+}
+
+/* ---------- state + storage ---------- */
+let cfg=null,draft={picks:[],final:[]},side={},scores={},db=null,dl=null,mode='loading',note='',needRender=false;
+const ui={view:'leaderboard',r:null,g:0,hole:0,tvI:0,tvPause:false,swap:null,confirm:null};
+const LS='forty-invitational-v1';
+const lsAll=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}};
+const lsPut=(p,d)=>{try{const o=lsAll();if(d==null)delete o[p];else o[p]=d;localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+const W={};
+function apply(path,d){
+  if(path==='t/config')cfg=d||null;
+  else if(path==='t/draft')draft={picks:[],final:[],...(d||{})};
+  else if(path==='t/side')side=d||{};
+  else if(path.startsWith('scores/')){const m=path.slice(7).match(/^r(\d)-(.+)$/);if(m){(scores[m[1]]||(scores[m[1]]={}))[m[2]]=d?d.h:undefined;}}
+}
+function save(path,data){apply(path,data);const w=W[path]||(W[path]={busy:false,next:null,t:0});w.next=data;clearTimeout(w.t);w.t=setTimeout(()=>flush(path),350);}
+async function flush(path){
+  const w=W[path];if(!w||w.busy||!w.next)return;const d=w.next;w.next=null;w.busy=true;
+  try{if(db)await db.doc(path).set(d);else lsPut(path,d);}
+  catch(e){toast(e&&e.code==='invalid_argument'?'View only: you need the edit PIN from the commissioner to enter scores.':e&&e.code==='quota_exceeded'?'Storage is full.':'Could not save. Check your connection and try again.');}
+  w.busy=false;if(w.next)flush(path);
+}
+async function delDoc(path){apply(path,null);try{if(db)await db.doc(path).delete();else lsPut(path,null);}catch(e){}}
+const pending=p=>{const w=W[p];return !!(w&&(w.busy||w.next));};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function mut(fn){const c=clone(cfg);fn(c);save('t/config',c);render();}
+function mutDraft(fn){const d=clone(draft);fn(d);save('t/draft',d);render();}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200);}
+
+/* ---------- golf engine ---------- */
+const P=id=>cfg.players.find(p=>p.id===id);
+const nm=id=>P(id)?.name||'—';
+const R_=r=>cfg.rounds[r-1];
+const course=R=>cfg.courses.find(c=>c.id===R.course)||cfg.courses[0];
+function CH(pid,R){const p=P(pid),c=course(R);if(!p||!c)return 0;const par=sum(c.par);return Math.round((+p.hi||0)*(+c.slope||113)/113+((+c.rating||par)-par));}
+const PH=(pid,R)=>Math.round(CH(pid,R)*(+R.allow||100)/100);
+function stOn(s,si){si=+si||18;if(s>=0)return Math.floor(s/18)+(si<=s%18?1:0);const g=-s;return -(Math.floor(g/18)+(si>18-g%18?1:0));}
+function G(r,pid,h){const a=scores[r]?.[pid];const v=a?.[h];return v==null||v===''?null:+v;}
+function draftOrder(){const f=cfg.firstPick==='B'?'B':'A',o=f==='A'?'B':'A';return [f,o,o,f,f,o];}
+function teams(){const A=[cfg.captains.A],B=[cfg.captains.B],o=draftOrder();(draft.picks||[]).slice(0,6).forEach((p,i)=>(o[i]==='A'?A:B).push(p));return {A,B};}
+const draftDone=()=>(draft.picks||[]).length>=6;
+function teamOf(pid){const t=teams();return t.A.includes(pid)?'A':t.B.includes(pid)?'B':null;}
+const tcol=t=>t?cfg.teams[t].color:'#6b7d72';
+const allIds=()=>cfg.players.map(p=>p.id);
+function orderOf(r,t){const T=teams()[t],o=R_(r).order?.[t]||[];return o.length===T.length&&o.every(x=>T.includes(x))&&new Set(o).size===o.length?o:T;}
+function roundMatches(r){
+  if(r>4||!draftDone())return [];const f=FORMATS[R_(r).format];if(f.kind==='field')return [];
+  const A=orderOf(r,'A'),B=orderOf(r,'B');
+  return f.size===2?[{a:[A[0],A[1]],b:[B[0],B[1]],g:0},{a:[A[2],A[3]],b:[B[2],B[3]],g:1}]:A.map((x,i)=>({a:[x],b:[B[i]],g:i<2?0:1}));
+}
+function roundGroups(r){
+  if(r===5){const pr=finalPairs();return pr.length<4?[]:[[...pr[2].p,...pr[3].p],[...pr[0].p,...pr[1].p]];}
+  if(!draftDone())return [];const A=orderOf(r,'A'),B=orderOf(r,'B'),f=FORMATS[R_(r).format];
+  return f.kind==='match'&&f.size===1?[[A[0],B[0],A[1],B[1]],[A[2],B[2],A[3],B[3]]]:[[A[0],A[1],B[0],B[1]],[A[2],A[3],B[2],B[3]]];
+}
+function evalMatch(r,m){
+  const R=R_(r),f=FORMATS[R.format],c=course(R),all=[...m.a,...m.b];
+  const ph=Object.fromEntries(all.map(p=>[p,PH(p,R)])),low=Math.min(...Object.values(ph));
+  const st=Object.fromEntries(all.map(p=>[p,ph[p]-low]));
+  const net=(p,h)=>{const g=G(r,p,h);return g==null?null:g-stOn(st[p],c.si[h]);};
+  const unit=f.kind==='lowhigh'?2:1;let hA=0,hB=0,thru=0,closed=false;const holes=[];
+  for(let h=0;h<18;h++){
+    const na=m.a.map(p=>net(p,h)),nb=m.b.map(p=>net(p,h));
+    if(closed||[...na,...nb].some(v=>v==null)){holes.push(null);continue;}
+    thru++;
+    if(f.kind==='lowhigh'){na.sort((x,y)=>x-y);nb.sort((x,y)=>x-y);let a=0,b=0;
+      for(let k=0;k<2;k++){if(na[k]<nb[k])a++;else if(nb[k]<na[k])b++;else{a+=.5;b+=.5;}}
+      hA+=a;hB+=b;holes.push(a>b?'A':b>a?'B':'H');}
+    else{const va=f.agg?sum(na):Math.min(...na),vb=f.agg?sum(nb):Math.min(...nb);
+      if(va<vb){hA++;holes.push('A');}else if(vb<va){hB++;holes.push('B');}else holes.push('H');}
+    if(Math.abs(hA-hB)>(18-thru)*unit)closed=true;
+  }
+  const rem=18-thru,diff=hA-hB,lead=diff>0?'A':diff<0?'B':null,done=thru>0&&(closed||rem===0);
+  let txt;
+  if(!thru)txt='Not started';
+  else if(f.kind==='lowhigh')txt=`${pts(Math.max(hA,hB))}–${pts(Math.min(hA,hB))}`+(done?' final':` · thru ${thru}`);
+  else if(closed&&rem>0)txt=`${Math.abs(diff)}&${rem}`;
+  else if(rem===0)txt=diff?`${Math.abs(diff)} UP`:'Halved';
+  else txt=diff?`${Math.abs(diff)} UP · thru ${thru}`:`All square · thru ${thru}`;
+  const cup=+R.cup||0,res=done?(lead||'H'):null,proj=thru?(lead||'H'):null;
+  const sh=x=>x==='A'?[1,0]:x==='B'?[0,1]:x==='H'?[.5,.5]:[0,0];
+  return {m,holes,thru,lead,done,txt,res,proj,st,cupB:sh(res).map(v=>v*cup),cupP:sh(proj).map(v=>v*cup),indB:sh(res),indP:sh(proj)};
+}
+function playerRound(r,p){
+  const R=R_(r),c=course(R),ph=PH(p,R);let thru=0,gross=0,net=0,stb=0,par=0;const hs=[];
+  for(let h=0;h<18;h++){const g=G(r,p,h);if(g==null){hs.push(null);continue;}
+    thru++;gross+=g;const n=g-stOn(ph,c.si[h]);net+=n;par+=+c.par[h];const s=Math.max(0,2+(+c.par[h])-n);stb+=s;hs.push({g,n,s});}
+  return {p,ph,thru,gross,net,toPar:net-par,stb,hs};
+}
+function fieldShares(r){
+  const R=R_(r),useStb=R.format!=='netstroke',ids=allIds(),pr=Object.fromEntries(ids.map(p=>[p,playerRound(r,p)])),out={};
+  ids.forEach(p=>out[p]={b:0,p:0});
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+    const X=pr[ids[i]].hs,Y=pr[ids[j]].hs;let a=0,b=0,n=0;
+    for(let h=0;h<18;h++)if(X[h]&&Y[h]){n++;if(useStb){a+=X[h].s;b+=Y[h].s;}else{a+=X[h].n;b+=Y[h].n;}}
+    if(!n)continue;const win=useStb?(a>b?1:a<b?0:.5):(a<b?1:a>b?0:.5);
+    out[ids[i]].p+=win;out[ids[j]].p+=1-win;if(n===18){out[ids[i]].b+=win;out[ids[j]].b+=1-win;}
+  }
+  const N=ids.length-1;ids.forEach(p=>{out[p].b/=N;out[p].p/=N;});
+  return {pr,out};
+}
+function roundResult(r){
+  const R=R_(r),f=FORMATS[R.format],res={matches:[],field:null,cup:{A:{b:0,p:0},B:{b:0,p:0}},ind:{}};
+  allIds().forEach(p=>res.ind[p]={b:0,p:0});
+  if(!draftDone())return res;
+  if(f.kind==='field'){
+    const fs=fieldShares(r);res.field=fs;const half=allIds().length/2,cup=+R.cup||0;
+    allIds().forEach(p=>{res.ind[p]=fs.out[p];const t=teamOf(p);if(t){res.cup[t].b+=fs.out[p].b*cup/half;res.cup[t].p+=fs.out[p].p*cup/half;}});
+  }else{
+    res.matches=roundMatches(r).map(m=>evalMatch(r,m));
+    res.matches.forEach(e=>{res.cup.A.b+=e.cupB[0];res.cup.B.b+=e.cupB[1];res.cup.A.p+=e.cupP[0];res.cup.B.p+=e.cupP[1];
+      e.m.a.forEach(p=>res.ind[p]={b:e.indB[0],p:e.indP[0]});e.m.b.forEach(p=>res.ind[p]={b:e.indB[1],p:e.indP[1]});});
+  }
+  return res;
+}
+function cupTotals(){
+  const t={A:{b:0,p:0,stb:0},B:{b:0,p:0,stb:0},total:0,rounds:[]};
+  for(let r=1;r<=4;r++){const rr=roundResult(r);t.rounds.push(rr);t.total+=FORMATS[R_(r).format].kind==='field'?(+R_(r).cup||0):(+R_(r).cup||0)*Math.max(roundMatchCount(r),0);
+    ['A','B'].forEach(k=>{t[k].b+=rr.cup[k].b;t[k].p+=rr.cup[k].p;});}
+  allIds().forEach(p=>{const k=teamOf(p);if(k)for(let r=1;r<=4;r++)t[k].stb+=playerRound(r,p).stb;});
+  return t;
+}
+function roundMatchCount(r){const f=FORMATS[R_(r).format];return f.kind==='field'?1:f.size===2?2:4;}
+function standings(){
+  const rows=allIds().map(p=>({p,team:teamOf(p),r:[],b:0,pj:0,stb:0}));
+  for(let r=1;r<=4;r++){const rr=roundResult(r);rows.forEach(x=>{const v=rr.ind[x.p]||{b:0,p:0};x.r.push(v);x.b+=v.b;x.pj+=v.p;x.stb+=playerRound(r,x.p).stb;});}
+  rows.sort((a,b)=>b.pj-a.pj||b.stb-a.stb||nm(a.p).localeCompare(nm(b.p)));
+  return rows;
+}
+const r4Done=()=>allIds().every(p=>playerRound(4,p).thru===18);
+function finalPairs(){
+  const meth=cfg.final.method,head=i=>+(cfg.final.head||[])[i]||0;
+  if(meth==='balanced'){const s=standings().map(x=>x.p);return [0,1,2,3].map(i=>({p:[s[i],s[7-i]],seed:i+1,head:head(i)}));}
+  const fp=draft.final||[];if(fp.length<4)return [];
+  return fp.slice(0,4).map((x,i)=>({p:[x.c,x.p],seed:i+1,head:head(i)}));
+}
+function finalNext(){
+  const s=standings().map(x=>x.p),fp=draft.final||[],used=new Set(fp.flatMap(x=>[x.c,x.p]));
+  if(fp.length>=4)return null;
+  if(cfg.final.method==='captains'){const c=s[fp.length];return {c,avail:s.slice(4).filter(p=>!used.has(p))};}
+  const c=s.find(p=>!used.has(p));return {c,avail:s.filter(p=>p!==c&&!used.has(p))};
+}
+function finalBoard(){
+  const R=R_(5),f=FORMATS[R.format],c=course(R);
+  return finalPairs().map(pr=>{
+    const a=playerRound(5,pr.p[0]),b=playerRound(5,pr.p[1]);let raw=0,thru=0,par=0;
+    for(let h=0;h<18;h++){const x=a.hs[h],y=b.hs[h];if(!x||!y)continue;thru++;par+=+c.par[h];
+      raw+=R.format==='twoball'?x.s+y.s:R.format==='bbstbl'?Math.max(x.s,y.s):Math.min(x.n,y.n);}
+    const score=f.low?(raw-par)-pr.head:raw+pr.head;
+    return {...pr,thru,raw,score};
+  }).sort((x,y)=>f.low?x.score-y.score:y.score-x.score);
+}
+function skins(r){
+  const R=R_(r),c=course(R),ids=allIds(),res=[],won={};let carry=0;
+  for(let h=0;h<18;h++){
+    const nets=ids.map(p=>{const g=G(r,p,h);return g==null?null:g-stOn(PH(p,R),c.si[h]);});
+    if(nets.some(v=>v==null)){res.push({h});continue;}
+    const mn=Math.min(...nets),w=ids.filter((p,i)=>nets[i]===mn);
+    if(w.length===1){won[w[0]]=(won[w[0]]||0)+1+carry;res.push({h,p:w[0],v:1+carry});carry=0;}
+    else{if(cfg.skinsCarry)carry++;res.push({h,tie:true});}
+  }
+  return {res,won,total:sum(Object.values(won)),carry};
+}
+function lowNet(r){const rows=allIds().map(p=>playerRound(r,p)).filter(x=>x.thru===18);if(!rows.length)return null;const mn=Math.min(...rows.map(x=>x.net));return {net:mn,who:rows.filter(x=>x.net===mn).map(x=>x.p)};}
+function strokesFor(r,pid){
+  const R=R_(r);if(r<=4){const f=FORMATS[R.format];if(f.kind!=='field'){const m=roundMatches(r).find(m=>m.a.includes(pid)||m.b.includes(pid));if(m)return evalMatch(r,m).st[pid];}}
+  return PH(pid,R);
+}
+
+/* ---------- small renderers ---------- */
+const chipT=t=>t?`<span class="tag" style="background:${esc(tcol(t))}">${esc(cfg.teams[t].name)}</span>`:'';
+const dots=n=>n>0?'•'.repeat(Math.min(n,3))+(n>3?n:''):n<0?'+'+(-n):'';
+function roundChips(cur,act='rnd'){return `<div class="chips" role="group" aria-label="Round">${cfg.rounds.map((R,i)=>`<button class="chip" data-act="${act}" data-r="${i+1}" aria-pressed="${cur===i+1}">${i<4?'R'+(i+1):'Final'}</button>`).join('')}</div>`;}
+function matchCard(e){
+  const col=e.done||e.thru?tcol(e.lead):'#6b7d72';
+  const side=(ps,cls)=>`<div class="s ${cls}">${ps.map(p=>esc(nm(p))+(e.st[p]?` <span class="muted small" title="strokes received">(${e.st[p]})</span>`:'')).join('<br>')}</div>`;
+  return `<div class="match" style="border-top:5px solid ${esc(col)}"><div class="mh">${side(e.m.a,'a')}<div class="st" style="background:${esc(col)}">${esc(e.txt)}</div>${side(e.m.b,'b')}</div>
+  <div class="strip" aria-hidden="true">${e.holes.map(x=>`<i style="background:${x==='A'?esc(tcol('A')):x==='B'?esc(tcol('B')):x==='H'?'#9aa9a0':''}"></i>`).join('')}</div></div>`;
+}
+function cupBoard(){
+  const t=cupTotals(),T=teams(),A=cfg.teams.A,B=cfg.teams.B,tot=t.total||1,win=t.total/2;
+  const mem=k=>T[k].map(p=>esc(nm(p))+(p===cfg.captains[k]?' (C)':'')).join(' · ');
+  const banked=k=>Math.abs(t[k].p-t[k].b)>1e-6?`<span class="small">banked ${pts(t[k].b)}</span>`:'<span class="small">&nbsp;</span>';
+  let lead='';if(t.A.b>win)lead=esc(A.name)+' win the Cup';else if(t.B.b>win)lead=esc(B.name)+' win the Cup';else lead=`${pts(win+.5)} to win`;
+  return `<section class="cup" aria-label="Cup score">
+  <div class="tm a" style="background:${esc(A.color)}"><div class="tn">${esc(A.name)}</div><div class="big num">${pts(t.A.p)}</div>${banked('A')}<div class="mem">${mem('A')}</div></div>
+  <div class="mid"><div class="cond">${lead}</div><div class="small" style="color:#cfe3d6">of ${pts(t.total)} Cup points</div></div>
+  <div class="tm b" style="background:${esc(B.color)}"><div class="tn">${esc(B.name)}</div><div class="big num">${pts(t.B.p)}</div>${banked('B')}<div class="mem">${mem('B')}</div></div>
+  <div class="bar"><span style="width:${t.A.p/tot*100}%;background:${esc(A.color)}"></span><span class="gap"></span><span style="width:${t.B.p/tot*100}%;background:${esc(B.color)}"></span></div></section>`;
+}
+function standingsTable(big){
+  const rows=standings();
+  return `<div class="board"><div class="row sp"><h2>Seeding race</h2><span class="muted small">1 pt per match won · ½ halved · Shootout share · tiebreak: Stableford</span></div>
+  <div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Player</th>${[1,2,3,4].map(r=>`<th class="c">R${r}</th>`).join('')}<th class="r">Pts</th><th class="r">Stbl</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td class="pos">${i+1}</td><td><span class="dot" style="background:${esc(tcol(x.team))}"></span><b>${esc(nm(x.p))}</b></td>${x.r.map((v,ri)=>{const any=playerRound(ri+1,x.p).thru;return `<td class="c">${any?pts(v.p):'<span class="muted">·</span>'}</td>`;}).join('')}<td class="r pts">${pts(x.pj)}</td><td class="r">${x.stb||'<span class="muted">0</span>'}</td></tr>`).join('')}
+  </tbody></table></div>${big?'':'<p class="small muted" style="margin:.6em 0 0">After Round 4 the top four seeds become final-round captains. Head starts go to the higher seeds.</p>'}</div>`;
+}
+function finalTable(){
+  const R=R_(5),f=FORMATS[R.format],fb=finalBoard();
+  if(!fb.length)return `<div class="board"><h2>Final · ${esc(f.label)}</h2><p class="muted">Final pairs are set after Round 4${cfg.final.method==='balanced'?'':' in the Draft tab'}.</p></div>`;
+  const unit=f.low?'strokes':'pts';
+  return `<div class="board"><div class="row sp"><h2>Final · ${esc(f.label)}</h2><span class="muted small">${esc(f.desc)}</span></div><div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Pair</th><th class="r">Head start</th><th class="r">Thru</th><th class="r">Score</th></tr></thead><tbody>
+  ${fb.map((x,i)=>`<tr><td class="pos">${i+1}</td><td><b>${esc(nm(x.p[0]))} &amp; ${esc(nm(x.p[1]))}</b> <span class="muted small">seed ${x.seed}</span></td><td class="r">${x.head?(f.low?'−':'+')+x.head+' '+(x.head===1?unit.slice(0,-1)||unit:unit):'—'}</td><td class="r">${x.thru||'—'}</td><td class="r pts ${f.low&&x.score<0?'under':''}">${f.low?toPar(x.score):x.score}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+/* ---------- views ---------- */
+function vLeader(){
+  const cur=+cfg.current||1;let h=cupBoard();
+  if(cur===5)h+=finalTable();
+  if(cur<=4&&draftDone()){const rr=roundResult(cur),f=FORMATS[R_(cur).format];
+    h+=`<div class="board"><div class="row sp"><h2>${esc(R_(cur).name)}</h2><a class="btn" href="#rounds">Round detail</a></div>${rr.matches.length?`<div class="mgrid">${rr.matches.map(matchCard).join('')}</div>`:fieldTable(cur,true)}</div>`;}
+  if(!draftDone())h+=`<div class="board"><h2>Teams are not drafted yet</h2><p>Captains: <b>${esc(nm(cfg.captains.A))}</b> and <b>${esc(nm(cfg.captains.B))}</b>. Run the draft on the TV.</p><a class="btn pri" href="#draft">Open the draft board</a></div>`;
+  h+=standingsTable();
+  h+=howItWorks();
+  return h;
+}
+function fieldTable(r,compact){
+  const fs=fieldShares(r),R=R_(r),stb=R.format!=='netstroke';
+  const rows=allIds().map(p=>({...fs.pr[p],sh:fs.out[p]})).sort((a,b)=>b.sh.p-a.sh.p||(stb?b.stb-a.stb:a.net-b.net));
+  return `<div class="scroll"><table class="lb"><thead><tr><th>#</th><th>Player</th><th>Team</th><th class="r">Thru</th><th class="r">${stb?'Stbl':'Net'}</th>${compact?'':'<th class="r">Gross</th>'}<th class="r">Share</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td class="pos">${i+1}</td><td><b>${esc(nm(x.p))}</b> <span class="muted small">PH ${x.ph}</span></td><td>${chipT(teamOf(x.p))}</td><td class="r">${x.thru||'—'}</td><td class="r pts ${!stb&&x.toPar<0?'under':''}">${x.thru?(stb?x.stb:toPar(x.toPar)):'—'}</td>${compact?'':`<td class="r">${x.thru?x.gross:'—'}</td>`}<td class="r">${pts(x.sh.p)}</td></tr>`).join('')}
+  </tbody></table></div><p class="small muted">Share = head-to-head record against the other seven on holes both have finished (1 = beat everyone). Team Cup points = team share × ${pts(R.cup)} ÷ 4.</p>`;
+}
+function howItWorks(){
+  const total=cupTotals().total;
+  return `<details class="board"><summary>How the tournament works</summary>
+  <ol>
+  <li><b>Draft.</b> Two captains snake-draft the other six players into two teams of four.</li>
+  ${cfg.rounds.slice(0,4).map((R,i)=>{const f=FORMATS[R.format];return `<li><b>${esc(R.name)}</b> — ${esc(course(R).name)}. ${esc(f.desc)} ${f.kind==='field'?`Worth ${pts(R.cup)} Cup points in total.`:`Each match is worth ${pts(R.cup)} Cup point${R.cup==1?'':'s'}.`} Handicap allowance ${R.allow}%${f.kind!=='field'?', strokes off the low player in each match':''}.</li>`}).join('')}
+  <li><b>The Cup.</b> ${pts(total)} points across Rounds 1–4. ${pts(total/2+.5)} wins it. Tie goes to the team with more total net Stableford points.</li>
+  <li><b>Seeding race.</b> Every player earns their own points: 1 for a match win, ½ for a halve, and a 0–1 share in the Shootout. Tiebreak: total net Stableford points.</li>
+  <li><b>${esc(R_(5).name)}</b> — ${esc(course(R_(5)).name)}. ${esc(METHODS[cfg.final.method])}. ${esc(FORMATS[R_(5).format].desc)} Head starts by seed: ${(cfg.final.head||[]).map((h,i)=>`#${i+1} ${h}`).join(', ')} ${FORMATS[R_(5).format].low?'strokes':'points'}. The winning pair are the champions.</li>
+  <li><b>Side prizes every round.</b> Net skins (all 8)${cfg.skinsCarry?' with carry-overs':''}, low net, closest to the pin and long drive.</li>
+  </ol><p class="small muted">Course handicap = Index × Slope ÷ 113 + (Rating − Par). Playing handicap = course handicap × allowance. Pick up? Enter net double bogey.</p></details>`;
+}
+function vRounds(){
+  const r=ui.r||+cfg.current||1,R=R_(r),f=FORMATS[R.format],c=course(R);
+  let h=roundChips(r)+`<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><span class="muted">${esc(c.name)} · ${esc(c.tee)}${R.when?' · '+esc(R.when):''}</span></div>
+  <p style="margin-top:0">${esc(f.desc)} <span class="muted">Allowance ${R.allow}%.${r<=4?` ${f.kind==='field'?'Worth '+pts(R.cup)+' Cup points.':pts(R.cup)+' Cup point'+(+R.cup===1?'':'s')+' per match.'}`:''}</span></p>${c.tbd?'<p class="warnt">Placeholder scorecard — add the real par, stroke index, rating and slope in Setup.</p>':''}</div>`;
+  if(r===5){h+=finalTable()+groupsBoard(r);return h;}
+  if(!draftDone())return h+`<div class="board"><p>Draft the teams first, then set pairings here.</p><a class="btn pri" href="#draft">Draft board</a></div>`;
+  const rr=roundResult(r);
+  h+=rr.matches.length?`<div class="board"><h2>Matches</h2><div class="mgrid">${rr.matches.map(matchCard).join('')}</div></div>`:`<div class="board"><h2>Shootout</h2>${fieldTable(r)}</div>`;
+  h+=pairingsBoard(r)+groupsBoard(r);
+  return h;
+}
+function pairingsBoard(r){
+  const f=FORMATS[R_(r).format],lab=i=>f.kind==='field'?`Slot ${i+1}`:f.size===2?`Match ${i<2?1:2}`:`Match ${i+1}`;
+  const col=t=>`<div><h3 style="color:${esc(tcol(t))}">${esc(cfg.teams[t].name)}</h3>${orderOf(r,t).map((p,i)=>`<button class="btn" style="width:100%;margin-bottom:.4em;justify-content:space-between;display:flex;${ui.swap&&ui.swap.t===t&&ui.swap.i===i?'outline:3px solid var(--flag)':''}" data-act="swap" data-t="${t}" data-i="${i}"><span class="muted small">${lab(i)}</span><span>${esc(nm(p))}</span></button>`).join('')}</div>`;
+  return `<div class="board"><h2>Pairings</h2><p class="muted small" style="margin-top:0">Captains set the order. Tap two names on the same team to swap them.</p><div class="fgrid">${col('A')}${col('B')}</div></div>`;
+}
+function groupsBoard(r){
+  const gs=roundGroups(r),R=R_(r);if(!gs.length)return '';
+  return `<div class="board"><h2>Groups</h2><div class="fgrid">${gs.map((g,i)=>`<div><h3>Group ${i+1}</h3>${g.map(p=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span><span class="dot" style="background:${esc(tcol(teamOf(p)))}"></span>${esc(nm(p))}</span><span class="muted small">CH ${CH(p,R)} · gets ${strokesFor(r,p)}</span></div>`).join('')}<a class="btn" style="margin-top:.6em;display:inline-flex;align-items:center;text-decoration:none" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score this group</a></div>`).join('')}</div></div>`;
+}
+function vScore(){
+  const r=ui.r||+cfg.current||1,R=R_(r),c=course(R),gs=roundGroups(r);
+  let h=roundChips(r);
+  if(!gs.length)return h+`<div class="board"><p>${r===5?'Set the final pairs first.':'Draft the teams first.'}</p><a class="btn pri" href="#draft">Draft board</a></div>`;
+  const g=Math.min(ui.g,gs.length-1),grp=gs[g],hl=ui.hole;
+  h+=`<div class="chips" role="group" aria-label="Group">${gs.map((x,i)=>`<button class="chip" data-act="grp" data-g="${i}" aria-pressed="${i===g}">Group ${i+1}</button>`).join('')}</div>`;
+  const done=hh=>grp.every(p=>G(r,p,hh)!=null);
+  h+=`<div class="board"><div class="holes">${c.par.map((_,i)=>`<button data-act="hole" data-h="${i}" class="${done(i)?'done':''}" aria-pressed="${i===hl}">${i+1}</button>`).join('')}</div>
+  <div class="hhead"><button class="btn" data-act="hole" data-h="${Math.max(0,hl-1)}" aria-label="Previous hole">‹</button><div style="text-align:center"><div class="cond">Hole ${hl+1}</div><div class="muted">Par ${esc(c.par[hl])} · Stroke index ${esc(c.si[hl])}</div></div><button class="btn" data-act="hole" data-h="${Math.min(17,hl+1)}" aria-label="Next hole">›</button></div>
+  ${grp.map(p=>{const s=stOn(strokesFor(r,p),c.si[hl]),v=G(r,p,hl);return `<div class="prow"><div class="nm" style="border-color:${esc(tcol(teamOf(p)))}">${esc(nm(p))}${s?` <span class="strk">${dots(s)}</span>`:''}<div class="small muted">${v!=null?`net ${v-s}`:'&nbsp;'}</div></div>
+    <button class="pm" data-act="sc" data-p="${esc(p)}" data-d="-1" aria-label="${esc(nm(p))} minus one">−</button>
+    <button class="gv" data-act="sc" data-p="${esc(p)}" data-d="0" aria-label="${esc(nm(p))} score">${v??'<span class="muted" style="font-size:.5em">tap</span>'}</button>
+    <button class="pm" data-act="sc" data-p="${esc(p)}" data-d="1" aria-label="${esc(nm(p))} plus one">+</button></div>`;}).join('')}
+  <div class="row" style="margin-top:.8em"><button class="btn" data-act="parall">Par for empty</button><button class="btn" data-act="clrhole">Clear hole</button><button class="btn pri" style="margin-left:auto" data-act="hole" data-h="${Math.min(17,hl+1)}">Next hole ›</button></div>
+  <p class="small muted" style="margin-bottom:0">Gross scores only. Dots show strokes received on this hole. Tap the number to set par.</p></div>`;
+  h+=`<div class="board"><h2>Your group</h2>${groupSummary(r,grp)}</div>`;
+  return h;
+}
+function groupSummary(r,grp){
+  if(r<=4){const f=FORMATS[R_(r).format];if(f.kind!=='field'){const ms=roundResult(r).matches.filter(e=>[...e.m.a,...e.m.b].some(p=>grp.includes(p)));return `<div class="mgrid">${ms.map(matchCard).join('')}</div>`;}}
+  if(r===5){const fb=finalBoard().filter(x=>grp.includes(x.p[0]));return fb.map(x=>`<div class="row sp" style="padding:.3em 0"><b>${esc(nm(x.p[0]))} &amp; ${esc(nm(x.p[1]))}</b><span class="num" style="font-size:1.5em">${FORMATS[R_(5).format].low?toPar(x.score):x.score} <span class="small muted">thru ${x.thru}</span></span></div>`).join('');}
+  return grp.map(p=>{const x=playerRound(r,p);return `<div class="row sp" style="padding:.3em 0"><b>${esc(nm(p))}</b><span>${x.stb} pts · net ${toPar(x.toPar)} <span class="muted small">thru ${x.thru}</span></span></div>`;}).join('');
+}
+function cardTable(r,grp,blank){
+  const R=R_(r),c=course(R),ms=r<=4?roundResult(r).matches.filter(e=>grp.includes(e.m.a[0])):[];
+  const cols=[...Array(9).keys()],cols2=[...Array(9).keys()].map(i=>i+9);
+  const cell=(p,h)=>{const s=stOn(strokesFor(r,p),c.si[h]),v=blank?null:G(r,p,h);return `<td>${v??''}${s>0?`<sup>${'•'.repeat(Math.min(s,2))}</sup>`:s<0?'<sup>+</sup>':''}</td>`;};
+  const sumG=(p,hs)=>blank?'':(hs.every(h=>G(r,p,h)!=null)?sum(hs.map(h=>G(r,p,h))):'');
+  let rows=`<tr><th>Hole</th>${cols.map(i=>`<th>${i+1}</th>`).join('')}<th class="tot">Out</th>${cols2.map(i=>`<th>${i+1}</th>`).join('')}<th class="tot">In</th><th class="tot">Tot</th><th class="tot">Net</th><th class="tot">Stbl</th></tr>
+  <tr><td>Par</td>${cols.map(i=>`<td>${c.par[i]}</td>`).join('')}<td class="tot">${sum(c.par.slice(0,9))}</td>${cols2.map(i=>`<td>${c.par[i]}</td>`).join('')}<td class="tot">${sum(c.par.slice(9))}</td><td class="tot">${sum(c.par)}</td><td class="tot"></td><td class="tot"></td></tr>
+  <tr><td>SI</td>${cols.map(i=>`<td class="muted">${c.si[i]}</td>`).join('')}<td class="tot"></td>${cols2.map(i=>`<td class="muted">${c.si[i]}</td>`).join('')}<td class="tot"></td><td class="tot"></td><td class="tot"></td><td class="tot"></td></tr>`;
+  grp.forEach(p=>{const x=playerRound(r,p);rows+=`<tr><td style="border-left:5px solid ${esc(tcol(teamOf(p)))}"><b>${esc(nm(p))}</b> <span class="muted small">${strokesFor(r,p)}</span></td>${cols.map(h=>cell(p,h)).join('')}<td class="tot">${sumG(p,cols)}</td>${cols2.map(h=>cell(p,h)).join('')}<td class="tot">${sumG(p,cols2)}</td><td class="tot">${blank||!x.thru?'':x.gross}</td><td class="tot">${blank||x.thru!==18?'':x.net}</td><td class="tot">${blank||!x.thru?'':x.stb}</td></tr>`;});
+  ms.forEach((e,i)=>{rows+=`<tr><td>Match ${ms.length>1?i+1:''}</td>${e.holes.slice(0,9).map(x=>`<td class="${x?'w'+x:''}" style="${x&&x!=='H'?'background:'+esc(tcol(x)):''}">${blank?'':x==='H'?'½':''}</td>`).join('')}<td class="tot"></td>${e.holes.slice(9).map(x=>`<td style="${x&&x!=='H'?'background:'+esc(tcol(x)):''}">${blank?'':x==='H'?'½':''}</td>`).join('')}<td class="tot"></td><td class="tot" colspan="3">${blank?'':esc(e.txt)}</td></tr>`;});
+  return `<div class="scroll"><table class="sc">${rows}</table></div>`;
+}
+function vCards(){
+  const r=ui.r||+cfg.current||1,R=R_(r),c=course(R),gs=roundGroups(r);
+  let h=roundChips(r);
+  if(!gs.length)return h+`<div class="board"><p class="muted">Scorecards appear once the groups are set.</p></div>`;
+  h+=`<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><div class="row">${dl?`<button class="btn" data-act="exportcards" data-blank="0">Download cards</button><button class="btn" data-act="exportcards" data-blank="1">Download blank cards</button>`:''}</div></div><p class="muted small" style="margin-top:0">${esc(c.name)} · ${esc(c.tee)} · Rating ${esc(c.rating)} / Slope ${esc(c.slope)}. Dots = strokes received. Net and Stbl columns use the full playing handicap. Number after each name = strokes for this round${FORMATS[R.format].kind==='match'||FORMATS[R.format].kind==='lowhigh'?' (off the low player in the match)':''}.</p></div>`;
+  h+=gs.map((g,i)=>`<div class="board"><h3 style="margin-top:0">Group ${i+1}</h3>${cardTable(r,g,false)}</div>`).join('');
+  return h;
+}
+function vDraft(){
+  const T=teams(),o=draftOrder(),picks=draft.picks||[],n=picks.length;
+  if(!cfg.captains.A||!cfg.captains.B||cfg.captains.A===cfg.captains.B)return `<div class="board"><h2>Pick two captains</h2><p>Choose two different captains in Setup.</p><a class="btn pri" href="#setup">Setup</a></div>`;
+  let h='';
+  const sideCol=t=>`<div class="side" style="background:${esc(tcol(t))}"><h3>${esc(cfg.teams[t].name)}</h3>${[0,1,2,3].map(i=>{const p=T[t][i];return p?`<div class="slot"><b>${esc(nm(p))}</b><span class="small">${i===0?'Captain':'Pick '+(picks.indexOf(p)+1)} · idx ${esc(P(p)?.hi)}</span></div>`:`<div class="slot empty">Open</div>`;}).join('')}</div>`;
+  const avail=allIds().filter(p=>p!==cfg.captains.A&&p!==cfg.captains.B&&!picks.includes(p));
+  const r1=R_(1);
+  h+=`<div class="board"><div class="row sp"><h2>Team draft</h2><div class="row"><button class="btn" data-act="undo" ${n?'':'disabled'}>Undo pick</button><button class="btn warn" data-act="resetdraft" ${n?'':'disabled'}>${ui.confirm==='resetdraft'?'Tap again to reset':'Reset draft'}</button></div></div>
+  ${n<6?`<div class="clock">On the clock: ${esc(cfg.teams[o[n]].name)} — pick ${n+1} of 6 · captain ${esc(nm(cfg.captains[o[n]]))}</div>`:`<div class="clock">Teams are set. Good luck.</div>`}
+  <div class="dgrid">${sideCol('A')}<div class="pool"><div class="cards">${avail.map(p=>`<button class="pcard" data-act="pick" data-p="${esc(p)}"><b>${esc(nm(p))}</b><span class="muted">Index ${esc(P(p).hi)} · CH ${CH(p,r1)}</span></button>`).join('')||'<p class="muted">Everyone is drafted.</p>'}</div>
+  <p class="small muted">Snake order: ${o.map(k=>esc(cfg.teams[k].name)).join(' → ')}</p></div>${sideCol('B')}</div></div>`;
+  if(draftDone())h+=finalDraft();
+  return h;
+}
+function finalDraft(){
+  const meth=cfg.final.method,f=FORMATS[R_(5).format],st=standings(),unit=f.low?'strokes':'pts',fp=draft.final||[];
+  let h=`<div class="board"><div class="row sp"><h2>Final-round draft</h2>${meth!=='balanced'?`<div class="row"><button class="btn" data-act="fundo" ${fp.length?'':'disabled'}>Undo</button></div>`:''}</div><p class="muted" style="margin-top:0">${esc(METHODS[meth])}. ${r4Done()?'Seeds are final.':'Seeds are live until Round 4 is complete.'}</p>`;
+  h+=`<div class="fgrid"><div><h3>Seeds</h3>${st.map((x,i)=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.3em 0"><span><b class="num" style="font-size:1.3em">${i+1}</b> ${esc(nm(x.p))} ${chipT(x.team)}</span><span class="num">${pts(x.pj)} pts</span></div>`).join('')}</div><div>`;
+  if(meth==='balanced'){h+=`<h3>Pairs</h3>`+finalPairs().map((x,i)=>`<div class="slot" style="background:var(--card);border:1px solid var(--line)"><b>${esc(nm(x.p[0]))} &amp; ${esc(nm(x.p[1]))}</b><span class="small">head start ${x.head} ${unit}</span></div>`).join('');}
+  else{
+    const nx=finalNext();
+    h+=`<h3>Pairs</h3>${[0,1,2,3].map(i=>{const x=fp[i];return x?`<div class="slot" style="background:var(--card);border:1px solid var(--line)"><b>${esc(nm(x.c))} &amp; ${esc(nm(x.p))}</b><span class="small">head start ${+(cfg.final.head||[])[i]||0} ${unit}</span></div>`:`<div class="slot empty" style="border-color:var(--line);color:var(--mute)">Pair ${i+1} · head start ${+(cfg.final.head||[])[i]||0} ${unit}</div>`;}).join('')}`;
+    if(nx){h+=`<div class="clock" style="margin-top:.8em">On the clock: ${esc(nm(nx.c))}</div><div class="pool"><div class="cards">${nx.avail.map(p=>`<button class="pcard" data-act="fpick" data-c="${esc(nx.c)}" data-p="${esc(p)}"><b>${esc(nm(p))}</b><span class="muted">Seed ${st.findIndex(x=>x.p===p)+1}</span></button>`).join('')}</div></div>`;}
+  }
+  return h+`</div></div></div>`;
+}
+function vPrizes(){
+  const pz=Object.fromEntries(cfg.prizes.map(p=>[p.k,p])),money=k=>+pz[k]?.amt?` <span class="muted">$${esc(pz[k].amt)}</span>`:'';
+  const t=cupTotals(),win=t.total/2;
+  const cupW=t.A.b>win?'A':t.B.b>win?'B':null,fb=finalBoard(),fdone=fb.length&&fb.every(x=>x.thru===18);
+  const medal=allIds().map(p=>({p,s:sum([1,2,3,4,5].map(r=>playerRound(r,p).stb))})).sort((a,b)=>b.s-a.s);
+  let h=`<div class="board"><h2>Big prizes</h2><div class="fgrid">
+  <div><h3>The Cup${money('cup')}</h3>${cupW?`<b style="color:${esc(tcol(cupW))}">${esc(cfg.teams[cupW].name)}</b>`:`<span class="muted">Leading: ${t.A.p===t.B.p?'level':esc(cfg.teams[t.A.p>t.B.p?'A':'B'].name)} · ${pts(t.A.p)}–${pts(t.B.p)}</span>`}</div>
+  <div><h3>Champions${money('champ')}</h3>${fb.length?`<b>${esc(nm(fb[0].p[0]))} &amp; ${esc(nm(fb[0].p[1]))}</b> <span class="muted">${fdone?'':'(leading)'}</span>`:'<span class="muted">Decided in the final</span>'}</div>
+  <div><h3>Medalist${money('medal')}</h3>${medal[0].s?`<b>${esc(nm(medal[0].p))}</b> <span class="muted">${medal[0].s} pts</span>`:'<span class="muted">No scores yet</span>'}</div></div></div>`;
+  h+=cfg.rounds.map((R,i)=>{const r=i+1,sk=skins(r),ln=lowNet(r),sd=side['r'+r]||{},val=+pz.skins?.amt&&sk.total?(+pz.skins.amt/sk.total):0;
+    const sel=k=>`<select data-side="r${r}.${k}" aria-label="${k==='ctp'?'Closest to the pin':'Long drive'} round ${r}"><option value="">—</option>${allIds().map(p=>`<option value="${esc(p)}" ${sd[k]===p?'selected':''}>${esc(nm(p))}</option>`).join('')}</select>`;
+    return `<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><span class="muted">${esc(course(R).name)}</span></div><div class="fgrid">
+    <div><h3>Low net${money('lownet')}</h3>${ln?ln.who.map(p=>`<b>${esc(nm(p))}</b>`).join(', ')+` <span class="muted">${ln.net}</span>`:'<span class="muted">Awarded when cards are in</span>'}</div>
+    <div><h3>Skins${money('skins')}</h3>${sk.total?Object.entries(sk.won).map(([p,n])=>`<div>${esc(nm(p))}: <b>${n}</b>${val?` <span class="muted">$${(n*val).toFixed(0)}</span>`:''}</div>`).join(''):'<span class="muted">No skins yet</span>'}${sk.carry?`<div class="small muted">${sk.carry} ${sk.res.every(x=>x.p||x.tie)?'unclaimed at the 18th':'carrying'}</div>`:''}</div>
+    <label class="f">Closest to the pin${money('ctp')}${sel('ctp')}</label><label class="f">Long drive${money('ld')}${sel('ld')}</label></div>
+    <div class="strip" style="padding:.8em 0 0">${sk.res.map(x=>`<i title="Hole ${x.h+1}" style="background:${x.p?esc(tcol(teamOf(x.p))):x.tie?'#9aa9a0':''}"></i>`).join('')}</div></div>`;}).join('');
+  return h;
+}
+function vSetup(){
+  const sel=(k,v,opts)=>`<select data-k="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  const inp=(k,v,t='text',x='')=>`<input data-k="${k}" ${t==='num'?'type="number" step="any" data-t="num" inputmode="decimal"':'type="'+t+'"'} value="${esc(v)}" ${x}>`;
+  const pl=cfg.players.map(p=>[p.id,p.name]);
+  const siBad=c=>{const s=[...c.si].map(Number).sort((a,b)=>a-b);return c.si.length!==18||s.some((v,i)=>v!==i+1);};
+  return `<div class="board"><h2>Tournament</h2><div class="fgrid">
+  <label class="f">Name${inp('name',cfg.name)}</label><label class="f">Birthday honoree${inp('honoree',cfg.honoree,'text','placeholder="Name"')}</label><label class="f">Venue line${inp('venue',cfg.venue)}</label>
+  <label class="f">Current round${sel('current',String(cfg.current),cfg.rounds.map((R,i)=>[String(i+1),R.name]))}</label>
+  <label class="f" style="flex-direction:row;align-items:center;gap:.5em"><input type="checkbox" data-k="skinsCarry" data-t="bool" ${cfg.skinsCarry?'checked':''}> Skins carry over on ties</label></div></div>
+  <div class="board"><h2>Teams and captains</h2><div class="fgrid">
+  ${['A','B'].map(t=>`<label class="f">Team ${t} name${inp('teams.'+t+'.name',cfg.teams[t].name)}</label><label class="f">Colour<input type="color" data-k="teams.${t}.color" value="${esc(cfg.teams[t].color)}"></label><label class="f">Captain${sel('captains.'+t,cfg.captains[t],pl)}</label>`).join('')}
+  <label class="f">First pick${sel('firstPick',cfg.firstPick,[['A',cfg.teams.A.name],['B',cfg.teams.B.name]])}</label></div>
+  ${cfg.captains.A===cfg.captains.B?'<p class="warnt">Captains must be two different players.</p>':''}</div>
+  <div class="board"><h2>Players</h2><div class="scroll"><table class="ptable"><thead><tr><th>Name</th><th>Handicap index</th>${cfg.rounds.map((R,i)=>`<th class="r">${i<4?'R'+(i+1):'F'} CH</th>`).join('')}</tr></thead><tbody>
+  ${cfg.players.map((p,i)=>`<tr><td>${inp(`players.${i}.name`,p.name)}</td><td style="width:8em">${inp(`players.${i}.hi`,p.hi,'num')}</td>${cfg.rounds.map(R=>`<td class="r">${CH(p.id,R)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Use a minus index for plus handicaps (e.g. −1.2).</p></div>
+  <div class="board"><h2>Courses</h2>${cfg.courses.map((c,i)=>`<h3>${esc(c.name)}${c.tbd?' <span class="warnt">placeholder</span>':''}</h3><div class="fgrid">
+   <label class="f">Name${inp(`courses.${i}.name`,c.name)}</label><label class="f">Tees${inp(`courses.${i}.tee`,c.tee)}</label><label class="f">Rating${inp(`courses.${i}.rating`,c.rating,'num')}</label><label class="f">Slope${inp(`courses.${i}.slope`,c.slope,'num')}</label></div>
+   <div class="fgrid" style="margin-top:.6em"><label class="f">Par, holes 1–18 (comma separated) · total ${sum(c.par)}<input data-k="courses.${i}.par" data-t="list" value="${esc(c.par.join(', '))}"></label><label class="f">Stroke index, holes 1–18<input data-k="courses.${i}.si" data-t="list" value="${esc(c.si.join(', '))}"></label></div>
+   ${c.par.length!==18?'<p class="warnt">Par needs 18 numbers.</p>':''}${siBad(c)?'<p class="warnt">Stroke index needs each number 1–18 once.</p>':''}`).join('')}</div>
+  <div class="board"><h2>Rounds</h2><div class="scroll"><table class="ptable"><thead><tr><th>Name</th><th>Course</th><th>Format</th><th>Allowance %</th><th>Cup pts</th><th>Date / tee time</th></tr></thead><tbody>
+  ${cfg.rounds.map((R,i)=>`<tr><td>${inp(`rounds.${i}.name`,R.name)}</td><td>${sel(`rounds.${i}.course`,R.course,cfg.courses.map(c=>[c.id,c.name]))}</td><td>${sel(`rounds.${i}.format`,R.format,(i<4?RFMT:FFMT).map(k=>[k,FORMATS[k].label]))}</td><td style="width:7em">${inp(`rounds.${i}.allow`,R.allow,'num')}</td><td style="width:6em">${i<4?inp(`rounds.${i}.cup`,R.cup,'num'):'—'}</td><td>${inp(`rounds.${i}.when`,R.when,'text','placeholder="Fri 8:10"')}</td></tr>`).join('')}</tbody></table></div>
+  <p class="small muted">Cup pts = points per match. For a Shootout round it is the round's total, split by team share.</p></div>
+  <div class="board"><h2>Final round</h2><div class="fgrid"><label class="f">Pairing method${sel('final.method',cfg.final.method,Object.entries(METHODS))}</label>
+  <label class="f">Head start by pair seed 1–4 (${FORMATS[R_(5).format].low?'strokes':'Stableford points'})<input data-k="final.head" data-t="list" value="${esc((cfg.final.head||[]).join(', '))}"></label></div></div>
+  <div class="board"><h2>Prize money</h2><div class="fgrid">${cfg.prizes.map((p,i)=>`<label class="f">${esc(p.label)}${inp(`prizes.${i}.amt`,p.amt,'num')}</label>`).join('')}</div></div>
+  <div class="board"><h2>Data</h2><div class="row">${dl?'<button class="btn" data-act="backup">Download backup</button>':''}<button class="btn" data-act="copyjson">Copy backup</button>
+  <button class="btn warn" data-act="resetscores">${ui.confirm==='resetscores'?'Tap again to clear all scores':'Clear all scores'}</button><button class="btn warn" data-act="resetall">${ui.confirm==='resetall'?'Tap again to start over':'Start over from template'}</button></div>
+  <label class="f" style="margin-top:.8em">Restore from backup (paste JSON)<textarea id="imp" rows="3"></textarea></label><button class="btn" style="margin-top:.5em" data-act="import">Restore</button></div>`;
+}
+function vTV(){
+  let panels=[];
+  if(!draftDone()||(+cfg.current===5&&cfg.final.method!=='balanced'&&(draft.final||[]).length<4))panels=['draft'];
+  else{const cur=+cfg.current||1;panels=['cup',cur===5?'final':'round','seeds','prizes'];}
+  const k=panels[ui.tvI%panels.length],cur=+cfg.current||1;
+  let body='';
+  if(k==='draft')body=vDraft();
+  else if(k==='cup'){body=cupBoard();if(cur<=4){const rr=roundResult(cur);body+=rr.matches.length?`<div class="mgrid">${rr.matches.map(matchCard).join('')}</div>`:'';}}
+  else if(k==='round'){const rr=roundResult(cur);body=`<div class="board"><h2>${esc(R_(cur).name)}</h2>${rr.matches.length?`<div class="mgrid">${rr.matches.map(matchCard).join('')}</div>`:fieldTable(cur,true)}</div>`;}
+  else if(k==='final')body=finalTable();
+  else if(k==='seeds')body=standingsTable(true);
+  else if(k==='prizes'){const sk=skins(cur),ln=lowNet(cur),sd=side['r'+cur]||{};
+    body=`<div class="board"><h2>${esc(R_(cur).name)} · side prizes</h2><div class="fgrid"><div><h3>Skins</h3>${sk.total?Object.entries(sk.won).map(([p,n])=>`<div class="num" style="font-size:2em">${esc(nm(p))} · ${n}</div>`).join(''):'<p class="muted">None won yet</p>'}${sk.carry?`<p class="muted">${sk.carry} carrying over</p>`:''}</div>
+    <div><h3>Low net</h3><div class="num" style="font-size:2em">${ln?ln.who.map(p=>esc(nm(p))).join(', ')+' · '+ln.net:'—'}</div></div><div><h3>Closest to the pin</h3><div class="num" style="font-size:2em">${esc(sd.ctp?nm(sd.ctp):'—')}</div></div><div><h3>Long drive</h3><div class="num" style="font-size:2em">${esc(sd.ld?nm(sd.ld):'—')}</div></div></div></div>`;}
+  return `<div class="tvtitle"><h2>${esc(cfg.name)}</h2><span class="muted" style="font-size:1.3em">${esc(cfg.honoree?'Happy 40th, '+cfg.honoree:cfg.venue)}</span></div>${body}
+  <div class="tvbar"><button class="btn" data-act="tvprev" aria-label="Previous panel">‹</button><button class="btn" data-act="tvpause">${ui.tvPause?'Play':'Pause'}</button><button class="btn" data-act="tvnext" aria-label="Next panel">›</button><button class="btn" data-act="fs">Full screen</button><a class="btn" href="#leaderboard" style="text-decoration:none;display:flex;align-items:center">Exit</a></div>`;
+}
+function welcome(){
+  return `<div class="board"><h2>Set up the tournament</h2><p>This creates the 8-player, 5-round framework with placeholder players and the three Reunion courses. You can change everything in Setup.</p><button class="btn pri" data-act="create">Create tournament</button></div>`;
+}
+
+/* ---------- render ---------- */
+function holdRender(){const a=document.activeElement;return a&&$('#app').contains(a)&&a.matches('input,select,textarea')&&ui.view==='setup';}
+function render(){
+  if(holdRender()){needRender=true;return;}needRender=false;
+  document.body.classList.toggle('tv',ui.view==='tv');
+  $('#tabs').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" ${ui.view===k?'aria-current="page"':''}>${l}</a>`).join('');
+  const s=$('#sync');s.className='sync'+(mode==='live'?' live':'');s.lastElementChild.textContent=mode==='live'?'Live sync':mode==='local'?'This device only':'Connecting…';
+  $('#note').hidden=!note;$('#note').textContent=note;
+  if(cfg){$('#title').textContent=cfg.name||'Tournament';$('#sub').textContent=(cfg.honoree?'Celebrating '+cfg.honoree+' · ':'')+(cfg.venue||'');document.title=cfg.name||'Tournament';}
+  const app=$('#app');
+  if(!cfg){app.innerHTML=mode==='loading'?'<div class="board">Loading the board…</div>':welcome();return;}
+  const V={leaderboard:vLeader,rounds:vRounds,score:vScore,cards:vCards,draft:vDraft,prizes:vPrizes,setup:vSetup,tv:vTV}[ui.view]||vLeader;
+  try{app.innerHTML=V();}catch(e){app.innerHTML=`<div class="board"><h2>Something in the setup does not add up</h2><p class="muted">${esc(e.message)}</p><a class="btn" href="#setup">Check Setup</a></div>`;console.error(e);}
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender)render();},0));
+
+/* ---------- actions ---------- */
+function setPath(o,path,v){const ks=path.split('.');let x=o;for(let i=0;i<ks.length-1;i++)x=x[ks[i]];x[ks.at(-1)]=v;}
+function val(el){const t=el.dataset.t;if(t==='num')return el.value===''?0:+el.value;if(t==='bool')return el.checked;if(t==='list')return el.value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(n=>!isNaN(n));return el.value;}
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.k){const k=el.dataset.k,v=val(el);
+    mut(c=>{setPath(c,k,k==='current'?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
+    if(k.startsWith('captains.')&&(draft.picks||[]).includes(v))mutDraft(d=>{d.picks=d.picks.filter(p=>p!==v);});
+    if(k==='final.method'&&(draft.final||[]).length)mutDraft(d=>{d.final=[];});
+  }
+  if(el.dataset.side){const [rk,k]=el.dataset.side.split('.');const s=clone(side);s[rk]={...(s[rk]||{}),[k]:el.value};save('t/side',s);render();}
+});
+function confirmStep(k){if(ui.confirm===k){ui.confirm=null;return true;}ui.confirm=k;render();setTimeout(()=>{if(ui.confirm===k){ui.confirm=null;render();}},4000);return false;}
+function setScore(r,p,v){const a=[...(scores[r]?.[p]||Array(18).fill(null))];while(a.length<18)a.push(null);a[ui.hole]=v;save(`scores/r${r}-${p}`,{r,p,h:a});}
+function backupObj(){return {cfg,draft,side,scores};}
+function cardsHTML(r,blank){
+  const css=[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(x=>x.cssText).join('\n')}catch(e){return ''}}).join('\n');
+  const gs=roundGroups(r);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(R_(r).name)} scorecards</title><style>${css}\nbody{background:#fff;color:#000;padding:16px;color-scheme:light}.board{break-inside:avoid;background:#fff}.sc td,.sc th{border:1px solid #999;min-width:2em;height:2.2em}@page{size:landscape;margin:10mm}</style></head><body>
+  ${gs.map((g,i)=>`<div class="board"><h2>${esc(cfg.name)} · ${esc(R_(r).name)} · Group ${i+1}</h2><p>${esc(course(R_(r)).name)} · ${esc(course(R_(r)).tee)} · ${esc(FORMATS[R_(r).format].label)} · Date: ${esc(R_(r).when||'________')}</p>${cardTable(r,g,blank)}</div>`).join('')}</body></html>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
+  if(a==='rnd'){ui.r=+d.r;ui.g=0;ui.hole=0;ui.swap=null;render();}
+  else if(a==='grp'){ui.g=+d.g;render();}
+  else if(a==='hole'){ui.hole=+d.h;render();}
+  else if(a==='goscore'){ui.r=+d.r;ui.g=+d.g;ui.hole=0;}
+  else if(a==='sc'){const r=ui.r||+cfg.current||1,c=course(R_(r)),cur=G(r,d.p,ui.hole),par=+c.par[ui.hole];
+    const v=d.d==='0'?(cur==null?par:cur):Math.max(1,Math.min(15,(cur==null?par:cur)+(+d.d)));setScore(r,d.p,v);render();}
+  else if(a==='parall'){const r=ui.r||+cfg.current||1,gs=roundGroups(r),grp=gs[Math.min(ui.g,gs.length-1)]; 
+    grp.forEach(p=>{if(G(r,p,ui.hole)==null)setScore(r,p,+course(R_(r)).par[ui.hole]);});render();}
+  else if(a==='clrhole'){const r=ui.r||+cfg.current||1,gs=roundGroups(r),grp=gs[Math.min(ui.g,gs.length-1)];grp.forEach(p=>{if(G(r,p,ui.hole)!=null)setScore(r,p,null);});render();}
+  else if(a==='pick'){if((draft.picks||[]).length<6)mutDraft(x=>{x.picks=[...(x.picks||[]),d.p];});}
+  else if(a==='undo')mutDraft(x=>{x.picks=(x.picks||[]).slice(0,-1);});
+  else if(a==='resetdraft'){if(confirmStep('resetdraft'))mutDraft(x=>{x.picks=[];x.final=[];});}
+  else if(a==='fpick')mutDraft(x=>{x.final=[...(x.final||[]),{c:d.c,p:d.p}];});
+  else if(a==='fundo')mutDraft(x=>{x.final=(x.final||[]).slice(0,-1);});
+  else if(a==='swap'){const r=ui.r||+cfg.current||1,t=d.t,i=+d.i;
+    if(ui.swap&&ui.swap.t===t&&ui.swap.r===r){const j=ui.swap.i;ui.swap=null;if(i!==j){const o=[...orderOf(r,t)];[o[i],o[j]]=[o[j],o[i]];mut(c=>{c.rounds[r-1].order={...(c.rounds[r-1].order||{}),[t]:o};});return;}render();}
+    else{ui.swap={t,i,r};render();}}
+  else if(a==='create'){save('t/config',template());save('t/draft',{picks:[],final:[]});save('t/side',{});render();}
+  else if(a==='tvnext'){ui.tvI++;render();}else if(a==='tvprev'){ui.tvI=Math.max(0,ui.tvI-1);render();}
+  else if(a==='tvpause'){ui.tvPause=!ui.tvPause;render();}
+  else if(a==='fs'){try{await (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen());}catch(err){toast('Full screen is not available here. Use the browser’s own full-screen option.');}}
+  else if(a==='exportcards'){const r=ui.r||+cfg.current||1;try{await dl.save({filename:`round-${r}-scorecards${d.blank==='1'?'-blank':''}.html`,data:cardsHTML(r,d.blank==='1')});toast('Saved. Open the file and print it landscape.');}catch(err){if(err?.code!=='declined')toast('Could not save the file here.');}}
+  else if(a==='backup'){try{await dl.save({filename:'tournament-backup.json',data:JSON.stringify(backupObj(),null,1)});}catch(err){if(err?.code!=='declined')toast('Could not save the file here.');}}
+  else if(a==='copyjson'){try{await navigator.clipboard.writeText(JSON.stringify(backupObj()));toast('Backup copied.');}catch(err){toast('Copy is blocked here. Use Download backup.');}}
+  else if(a==='import'){try{const o=JSON.parse($('#imp').value);if(!o.cfg||!o.cfg.players)throw 0;save('t/config',o.cfg);save('t/draft',o.draft||{picks:[],final:[]});save('t/side',o.side||{});
+      for(const r of Object.keys(o.scores||{}))for(const p of Object.keys(o.scores[r]))if(o.scores[r][p])save(`scores/r${r}-${p}`,{r:+r,p,h:o.scores[r][p]});toast('Restored.');render();}catch(err){toast('That is not a valid backup.');}}
+  else if(a==='resetscores'){if(confirmStep('resetscores')){for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);scores={};toast('Scores cleared.');render();}}
+  else if(a==='resetall'){if(confirmStep('resetall')){for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);scores={};save('t/config',template());save('t/draft',{picks:[],final:[]});save('t/side',{});toast('Started over.');render();}}
+});
+function route(){const h=location.hash.slice(1);ui.view=VIEWS.some(v=>v[0]===h)?h:'leaderboard';ui.tvI=0;render();window.scrollTo(0,0);}
+window.addEventListener('hashchange',route);
+setInterval(()=>{if(ui.view==='tv'&&!ui.tvPause&&cfg){ui.tvI++;render();}},15000);
+
+/* ---------- boot ---------- */
+function startLocal(msg){mode='local';note=msg;const o=lsAll();Object.keys(o).forEach(p=>apply(p,o[p]));render();}
+async function boot(){
+  route();
+  if(!window.claude||!window.claude.use){startLocal('Live sync is not available in this view. Scores are saved on this device only.');return;}
+  const timer=setTimeout(()=>{if(mode==='loading'){note='Live sync is slow to answer. Data may be out of date.';render();}},10000);
+  try{db=await window.claude.use('db');}catch(e){db=null;}
+  if(!db){clearTimeout(timer);startLocal('Live sync is not connected. Scores are saved on this device only. Reload to try again.');return;}
+  window.claude.use('downloads').then(x=>{dl=x;render();}).catch(()=>{});
+  const fail=e=>{if(e&&e.code==='revoked'){note='Access to live data has ended for this view.';render();}};
+  const live=s=>{if(!s.metadata.fromCache&&mode!=='live'){mode='live';note='';clearTimeout(timer);}};
+  db.doc('t/config').onSnapshot(s=>{if(!pending('t/config'))cfg=s.exists?s.data():null;live(s);if(mode==='loading'&&s.exists)mode='live';render();},fail);
+  db.doc('t/draft').onSnapshot(s=>{if(!pending('t/draft'))apply('t/draft',s.exists?s.data():null);render();},fail);
+  db.doc('t/side').onSnapshot(s=>{if(!pending('t/side'))apply('t/side',s.exists?s.data():null);render();},fail);
+  db.collection('scores').onSnapshot(q=>{
+    const keep={};for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))if(pending(`scores/r${r}-${p}`))(keep[r]||(keep[r]={}))[p]=scores[r][p];
+    scores={};q.docs.forEach(d=>{if(d.exists)apply('scores/'+d.id,d.data());});
+    for(const r of Object.keys(keep))for(const p of Object.keys(keep[r]))(scores[r]||(scores[r]={}))[p]=keep[r][p];
+    render();},fail);
+}
+boot();
+}
+</script>
+</body>
+</html>
