@@ -6,20 +6,22 @@ The golf trip app for the JT40 week: a daily draft, live scoring, a rulebook tha
 
 | Day | Name | Game | Draft |
 | --- | --- | --- | --- |
-| Tue | The Opener | Singles Sixes: 1 v 1 against each player in your group, six holes each | Group Draft: seeds 1 and 2 snake-draft foursomes (Day 1 seeds = Handicap Index) |
-| Wed | Partners Day | Better-Ball Nassau | The Shack Draft: seeds 5–8 pick partners from 1–4, last place first |
+| Tue | The Opener | Silent Partner Sixes: Singles Sixes inside your group (seeds 1–4 / 5–8), with a drafted partner in the other group | Leaders' Draft: seeds 1–4 pick partners from 5–8, first place first (Day 1 seeds = Handicap Index) |
+| Wed | Partners Day | Better-Ball Sixes: same partner and opponents all round, three six-hole matches | The Shack Draft: seeds 5–8 pick partners from 1–4, last place first |
 | Thu | Call Your Shot | Singles Nassau | Call Your Shot: last place first, name your opponent |
-| Fri | Moving Day | Greensomes Nassau | Leaders' Draft: seeds 1–4 pick partners from 5–8, first place first |
+| Fri | Moving Day | 11s Pairs: keep 11 of 18 holes, declared hole by hole, partners' totals combined | Leaders' Draft |
 | Sat | Championship Saturday | Better-Ball Nassau | The Shack Draft, decides the Partner Championship |
 
-**JT40 points, every match:** 1 per hole won (to the counting ball on better-ball days), +2 per bet won, +1 each per bet halved. The bets are front 9, back 9 and overall, or the three sixes on Sixes days. Max 24 a day, 120 for the week.
+**JT40 points, every match:** 1 per hole won (to the counting ball on better-ball days), +2 per bet won, +1 each per bet halved. The bets are front 9, back 9 and overall, or the three sixes on Sixes days. **11s days:** 1 per kept hole at net par or better, +13 for winning the match, +6½ each for a halve. Max 24 a day, 120 for the week.
+
+**11s:** after finishing each hole, before anyone tees off on the next, each player declares keep or pass. Exactly 11 holes are kept: after 7 passes the rest are kept, after 11 keeps the rest are passed. Kept holes count as net score to par; lower total wins. Scorers tap Keep or Pass on the Scores tab.
 
 - **Individual Championship:** most JT40 points over five days. Tiebreaks: total Shadow Stableford, then Saturday back-nine Stableford.
 - **Partner Championship:** Saturday's duo with the best combined net Stableford, racing every other duo.
-- **Daily:** Duo of the Day (other team days), daily medal, skins, closest to the pin, long drive. The Prizes tab also flags the sandbagger clause.
+- **Daily:** Duo of the Day (other team days; combined points on Silent Partner days, combined Stableford otherwise), daily medal, skins, closest to the pin, long drive. The Prizes tab also flags the sandbagger clause.
 - Seeds for every draft come from the standings after the previous day. Team-day duos are ranked by combined points and paired 1 v 2 and 3 v 4.
 
-Every day's game, draft, course and allowance can be changed in Setup. Games: Singles Sixes, Singles Nassau, Better-Ball Nassau, Better-Ball Sixes, Foursomes, Greensomes, Scramble. Drafts: Group Draft, Call Your Shot, The Shack Draft, Leaders' Draft. The **Rules** tab rebuilds the rulebook from those settings, with the same sections as the Shack Open rulebook plus one page per day showing the draft results, matches, strokes and prizes.
+Every day's game, draft, course and allowance can be changed in Setup. Games: Silent Partner Sixes, Singles Sixes, Better-Ball Sixes, Singles Nassau, Better-Ball Nassau, 11s, 11s Pairs, Scramble. No alternate-shot games. Drafts: Group Draft, Call Your Shot, The Shack Draft, Leaders' Draft. The **Rules** tab rebuilds the rulebook from those settings, with the same sections as the Shack Open rulebook plus one page per day showing the draft results, matches, strokes and prizes.
 
 ## What is in the repo
 
