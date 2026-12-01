@@ -1,25 +1,25 @@
 # JT40 — The Forty Invitational
 
-The golf tournament app (Cup board, draft, live scoring, scorecards, side prizes, TV mode), set up to run on Vercel.
+The golf trip app for the JT40 week: a daily draft, live scoring, a rulebook that writes itself, scorecards, prizes and a TV board. Hosted on Vercel. The format is modelled on The Shack Open (points on every hole, bottom-of-the-table drafts, separate individual and partner titles), stretched over five days.
 
-## The default week
+## The week (Tuesday–Saturday)
 
-| Day | Game | Who with | At stake |
+| Day | Name | Game | Draft |
 | --- | --- | --- | --- |
-| 1 | Four-Ball | Drafted teams, pairs | Cup (2 pts) · Merit · daily prizes |
-| 2 | Foursomes (alternate shot) | Drafted teams, new partners | Cup (2 pts) · Merit · daily prizes |
-| 3 | Singles | Team v team | Cup (4 pts) · Merit · daily prizes |
-| 4 | Sixes (round robin) | Mixed groups, new partner every 6 holes | Merit · daily prizes |
-| Final | Best-Ball Stableford | Re-draft: seeds 1–4 pick partners from 5–8 | JT40 Champions · daily prizes |
+| Tue | The Opener | Singles Sixes: 1 v 1 against each player in your group, six holes each | Group Draft: seeds 1 and 2 snake-draft foursomes (Day 1 seeds = Handicap Index) |
+| Wed | Partners Day | Better-Ball Nassau | The Shack Draft: seeds 5–8 pick partners from 1–4, last place first |
+| Thu | Call Your Shot | Singles Nassau | Call Your Shot: last place first, name your opponent |
+| Fri | Moving Day | Greensomes Nassau | Leaders' Draft: seeds 1–4 pick partners from 5–8, first place first |
+| Sat | Championship Saturday | Better-Ball Nassau | The Shack Draft, decides the Partner Championship |
 
-- **JT40 Champions** (the week's 1–2 winners): the pair that wins the Final.
-- **The Cup**: team bragging rights, Days 1–3.
-- **Order of Merit**: up to 1 point per player per day on Days 1–4. It sets the Final seeds, captains and small head starts.
-- **Daily prizes**: daily medal (best net Stableford), skins, closest to the pin, long drive.
+**JT40 points, every match:** 1 per hole won (to the counting ball on better-ball days), +2 per bet won, +1 each per bet halved. The bets are front 9, back 9 and overall, or the three sixes on Sixes days. Max 24 a day, 120 for the week.
 
-Every game, course, allowance and Cup value can be changed in Setup. The **Rules** tab rebuilds itself from those settings: the week overview, how you win, partners by day, handicaps, house rules, and a page for each day with that day's matches, strokes, tie rules and prizes. It prints cleanly.
+- **Individual Championship:** most JT40 points over five days. Tiebreaks: total Shadow Stableford, then Saturday back-nine Stableford.
+- **Partner Championship:** Saturday's duo with the best combined net Stableford, racing every other duo.
+- **Daily:** Duo of the Day (other team days), daily medal, skins, closest to the pin, long drive. The Prizes tab also flags the sandbagger clause.
+- Seeds for every draft come from the standings after the previous day. Team-day duos are ranked by combined points and paired 1 v 2 and 3 v 4.
 
-Games available for Days 1–4: Four-Ball, Foursomes, Greensomes, Two-Person Scramble, Low-High, Aggregate, Singles, Sixes, Stableford Shootout, Net Stroke Shootout. Final: Two-Ball Stableford, Best-Ball Stableford, Best-Ball Net Stroke.
+Every day's game, draft, course and allowance can be changed in Setup. Games: Singles Sixes, Singles Nassau, Better-Ball Nassau, Better-Ball Sixes, Foursomes, Greensomes, Scramble. Drafts: Group Draft, Call Your Shot, The Shack Draft, Leaders' Draft. The **Rules** tab rebuilds the rulebook from those settings, with the same sections as the Shack Open rulebook plus one page per day showing the draft results, matches, strokes and prizes.
 
 ## What is in the repo
 
