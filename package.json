@@ -1,0 +1,7 @@
+{
+  "name": "jt40",
+  "private": true,
+  "type": "module",
+  "description": "The Forty Invitational: golf tournament scoreboard hosted on Vercel",
+  "engines": { "node": ">=20" }
+}
