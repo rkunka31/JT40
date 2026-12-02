@@ -220,83 +220,88 @@ const toPar=n=>n===0?'E':n>0?'+'+n:String(n);
 const money=v=>+v?` · $${esc(v)}`:'';
 
 /* ---------- game library ----------
-   need: what the day's draft must produce (groups of four, singles matches, or duos)
-   legs: rr = singles round robin by six; nassau = front/back/overall; sixes = three six-hole bets
-   one: one ball per side; w = weights of the lower/higher course handicap for the side handicap
-   eleven = 11s (keep 11 of 18, declared hole by hole); split = partners play in opposite groups */
-const ELEVEN=['Everyone plays their own ball for all 18 holes.','After you finish a hole, and before anyone in your group tees off on the next one, declare whether you keep that score or pass on it. Once declared, it stands.','You must keep exactly 11 holes. After 7 passes, every remaining hole is kept; after 11 keeps, every remaining hole is passed.','Kept holes count as net score against par: net birdie −1, net par 0, net bogey +1. The app tracks keeps and passes on the Scores tab.'];
+   need: what the day's pairing step produces — groups of four (round robin), singles matches, or duos
+   legs: rr = singles round robin by six; nassau = front/back/overall; sixes = three six-hole bets; eleven = 11s
+   score: margin = points by winning margin; holes = a point a hole plus bets; eleven = start at 11 */
 const FORMATS={
-  singlesSixes:{label:'Singles Sixes',sub:'round robin in your group',need:'groups',legs:'rr',
+  sixesSingles:{label:'Singles Sixes',sub:'round robin in your group',need:'groups',legs:'rr',score:'margin',
     short:'Inside your group of four you play a one-on-one net match against each of the other three players, six holes each.',
-    rules:['Holes 1–6, 7–12 and 13–18 are three separate singles matches. You face a different player from your group in each one.','You play all 18 holes with the same group. The new match on holes 7 and 13 only happens on the scorecard.','The lower net score wins the hole and earns that player 1 point. Halved holes earn nothing.']},
-  singles:{label:'Singles Nassau',sub:'one on one',need:'matches',legs:'nassau',
+    rules:['Holes 1–6, 7–12 and 13–18 are three separate singles matches. You face a different player from your group in each one.','You play all 18 holes with the same group. The new match on holes 7 and 13 only happens on the scorecard.','The lower net score wins the hole. Whoever wins more of the six holes wins the match.']},
+  nassauBB:{label:'Better-Ball Nassau',sub:'partners, own ball, best net counts',need:'duos',legs:'nassau',score:'holes',
+    short:'Your partner and you against another pair. Everyone plays their own ball, and the better net score on each side counts.',
+    rules:['This is not a scramble. You play your own ball on every hole.','On each hole your side’s score is the better net score between you and your partner. The lower side score wins the hole.','Front nine, back nine and the full 18 are three separate bets.','Both partners earn every point the side wins.']},
+  sixesBB:{label:'Better-Ball Sixes',sub:'partners, three six-hole matches',need:'duos',legs:'sixes',score:'holes',
+    short:'Your partner and you against the same pair all round, in three fresh six-hole better-ball matches.',
+    rules:['You play your own ball on every hole, with the same partner and opponents for all 18.','On each hole your side’s score is the better net score of the pair. The lower side score wins the hole.','A new match starts on holes 1, 7 and 13.','Both partners earn every point the side wins.']},
+  nassauSingles:{label:'Singles Nassau',sub:'one on one',need:'matches',legs:'nassau',score:'holes',
     short:'One against one, net match play over 18 holes, scored as three bets: front nine, back nine and overall.',
-    rules:['You play the opponent you were matched with in the draft for all 18 holes.','The lower net score wins the hole and earns that player 1 point. Halved holes earn nothing.','The back nine is a fresh start. If the front gets away from you, the back and the overall are still live.']},
-  fourball:{label:'Better-Ball Nassau',sub:'own ball, best net counts',need:'duos',legs:'nassau',
-    short:'Your drafted duo against another duo. Everyone plays their own ball, and the better net score on each side counts.',
-    rules:['This is not a scramble. You play your own ball on every hole.','On each hole your side’s score is the better net score between you and your partner. The lower side score wins the hole.','The hole point goes to the counting ball: the partner who posted the side’s best net score. If you both posted it, you both take a point.','Bet bonuses go to both partners.']},
-  fourballSixes:{label:'Better-Ball Sixes',sub:'own ball, best net counts',need:'duos',legs:'sixes',
-    short:'Duo against duo in three fresh six-hole better-ball matches.',
-    rules:['You play your own ball on every hole.','On each hole your side’s score is the better net score of the pair. The lower side score wins the hole.','The hole point goes to the counting ball. If both partners posted the best net score, both take a point.','A new match starts on holes 1, 7 and 13. Bet bonuses go to both partners.']},
-  sixesSilent:{label:'Silent Partner Sixes',sub:'singles sixes, partner in the other group',need:'duos',legs:'rr',split:true,
-    short:'Singles Sixes inside your group, plus a drafted partner who plays in the other group. Your points and theirs are added together.',
-    rules:['Groups are set by the standings: seeds 1–4 play in Group 1 and seeds 5–8 in Group 2.','Inside your group you play a one-on-one net match against each of the other three players: one on holes 1–6, one on 7–12, one on 13–18.','The lower net score wins the hole and earns that player 1 point. Halved holes earn nothing.','Your drafted partner is in the other group. You won’t see their card until you’re both in.','Your JT40 points are your own. Your duo’s score is your points plus your partner’s, and the best duo wins Duo of the Day.']},
-  elevens:{label:'11s',sub:'keep 11 of 18',need:'matches',legs:'eleven',
+    rules:['You play one opponent for all 18 holes.','The lower net score wins the hole.','Front nine, back nine and the full 18 are three separate bets. The back nine is a fresh start.']},
+  elevensBB:{label:'Best-Ball 11s',sub:'partners keep 11 of 18',need:'duos',legs:'eleven',score:'eleven',
+    short:'Your partner and you against another pair. The side’s best net ball counts, but only on the 11 holes the side chooses to keep.',
+    rules:['Everyone plays their own ball. On each hole the side’s score is the better net score of the pair.','After you finish a hole, and before anyone in your group tees off on the next one, your side declares whether it keeps that hole or passes. Once declared, it stands.','Each side keeps exactly 11 holes. After 7 passes, every remaining hole is kept; after 11 keeps, every remaining hole is passed.','Kept holes count as net score against par (net birdie −1, net par 0, net bogey +1). The lower total wins.']},
+  elevens:{label:'Singles 11s',sub:'keep 11 of 18',need:'matches',legs:'eleven',score:'eleven',
     short:'One against one. Each player counts 11 of their 18 holes, but must decide hole by hole whether to keep each score.',
-    rules:[...ELEVEN,'The lower total wins the match.']},
-  elevensPairs:{label:'11s Pairs',sub:'keep 11 of 18, partners combined',need:'duos',legs:'eleven',
-    short:'Duo against duo. Each player keeps 11 of their 18 holes, decided hole by hole. Partners’ totals are added together.',
-    rules:[...ELEVEN,'Your side’s score is your total plus your partner’s. The lower side total wins the match.']},
-  scramble:{label:'Scramble Nassau',sub:'best shot',need:'duos',legs:'nassau',one:true,w:[.35,.15],
-    short:'Duo against duo. Both partners hit every shot from the side’s best position.',
-    rules:['Both partners hit. Pick the best shot, and both play the next shot from within one club-length of it, no nearer the hole and in the same area.','Repeat until the ball is holed. Each partner’s drive must be used at least four times.','Each side makes one score per hole. A hole won earns 1 point for both partners.','Scorers enter one score per side in the app.']}
+    rules:['Everyone plays their own ball for all 18 holes.','After you finish a hole, and before anyone in your group tees off on the next one, declare whether you keep that score or pass. Once declared, it stands.','You must keep exactly 11 holes. After 7 passes, every remaining hole is kept; after 11 keeps, every remaining hole is passed.','Kept holes count as net score against par. The lower total wins.']}
 };
-const FORDER=['sixesSilent','singlesSixes','fourballSixes','singles','fourball','elevens','elevensPairs','scramble'];
+const FORDER=['sixesSingles','nassauBB','sixesBB','nassauSingles','elevensBB','elevens'];
+/* how partners, groups and matchups are set. team: used on Team Cup days */
 const DRAFTS={
-  groups:{label:'Group Draft',need:'groups',
-    rules:['Seeds 1 and 2 are the group captains.','The captains draft the other six players in a snake: seed 2, seed 1, seed 1, seed 2, seed 2, seed 1.','Each captain’s foursome is a group for the day. Inside the group, everyone plays everyone.']},
-  challenge:{label:'Call Your Shot',need:'matches',
-    rules:['Last place picks first. On your turn, name your opponent from the players who are still unmatched.','Whoever is called has to accept. No dodging.','The last two unmatched players play each other. The first two matches called make up Group 1.']},
-  bottom:{label:'The Shack Draft',need:'duos',
-    rules:['Seeds 1–4 form the draft pool.','Seeds 5–8 hold the picks, in reverse order of standing: 8th place picks first and 5th place takes whoever remains.','Every duo pairs a top-half player with a bottom-half player. Pick whoever you want. Your individual points are your own, so there is no reason to dodge anyone.']},
-  top:{label:'Leaders’ Draft',need:'duos',
-    rules:['Seeds 5–8 form the draft pool.','Seeds 1–4 hold the picks, in order of standing: 1st place picks first and 4th place takes whoever remains.','Every duo pairs a top-half player with a bottom-half player. The leaders get their choice of partner, and the field gets to see who they trust.']}
+  auto:{label:'Rotation groups',need:'groups',team:false,auto:true,
+    rules:['Groups are set automatically to put you with players you haven’t played with yet.','On the first day, when nobody has played together, groups are balanced by Handicap Index.']},
+  groupDraft:{label:'Group Draft',need:'groups',team:false,
+    rules:['Seeds 1 and 2 are the group captains.','The captains draft the other six players in a snake: seed 2, seed 1, seed 1, seed 2, seed 2, seed 1.','Each captain’s foursome is a group for the day.']},
+  captains:{label:'Captains’ Pick',need:'duos',team:false,
+    rules:['The top three in the standings are captains (ties broken by Stableford).','Captains pick a partner in order (1st, then 2nd, then 3rd) from everyone else.','The last two players are partners by default.','Pairs are then grouped to put you with players you haven’t played with yet.']},
+  shack:{label:'The Shack Draft',need:'duos',team:false,
+    rules:['Seeds 1–4 form the pool. Seeds 5–8 pick partners in reverse order: 8th place first.','Pairs are then grouped to put you with players you haven’t played with yet.']},
+  leaders:{label:'Leaders’ Draft',need:'duos',team:false,
+    rules:['Seeds 5–8 form the pool. Seeds 1–4 pick partners in order: 1st place first.','Pairs are then grouped to put you with players you haven’t played with yet.']},
+  autoMatches:{label:'Rotation matchups',need:'matches',team:false,auto:true,
+    rules:['Groups are set automatically to put you with players you haven’t played with yet.','Inside each group, the two higher seeds play each other and the two lower seeds play each other.']},
+  challenge:{label:'Call Your Shot',need:'matches',team:false,
+    rules:['Last place picks first. On your turn, name your opponent from the players who are still unmatched.','Whoever is called has to accept. The last two unmatched players play each other.']},
+  teamPairs:{label:'Team pairs',need:'duos',team:true,auto:true,
+    rules:['Each team splits into two pairs. Each group has one pair from each team, so both teams are in both groups.','The app sets pairs to give you new partners and opponents. Captains can swap names on the Draft tab before play starts.']},
+  teamSnake:{label:'Captains’ Snake',need:'matches',team:true,
+    rules:['The first captain sends out a player for Match 1.','The other captain names that player’s opponent, then sends out a player for Match 2.','The first captain names that opponent, then sends out Match 3, and so on, alternating.','The last player is placed automatically. Matches 1 and 2 make up Group 1.']}
 };
-const LEGS={nassau:[['Front 9',0,9],['Back 9',9,18],['Overall',0,18]],sixes:[['Holes 1–6',0,6],['Holes 7–12',6,12],['Holes 13–18',12,18]]};
+const LEGS={nassau:[['Front 9',0,9],['Back 9',9,18],['Overall',0,18]],sixes:[['Holes 1–6',0,6],['Holes 7–12',6,12],['Holes 13–18',12,18]],eleven:[]};
 const SEG=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+const SNAKE=[['A',0,'send'],['B',0,'answer'],['B',1,'send'],['A',1,'answer'],['A',2,'send'],['B',2,'answer'],['B',3,'send'],['A',3,'answer']];
 const SIDE={A:'#b3305e',B:'#1f4f7d'};
 const VIEWS=[['leaderboard','Leaderboard'],['rules','Rules'],['draft','Draft'],['rounds','Matches'],['score','Scores'],['cards','Cards'],['prizes','Prizes'],['setup','Setup'],['tv','TV']];
-const HOUSE=['Ready golf. Keep pace with the group ahead.','Water and out of bounds are played as lateral: drop within two club-lengths of where the ball went in, one-stroke penalty. No stroke-and-distance off the tee.','No automatic gimmes. A putt can be conceded only by the opposing side in your live match.','Maximum score on any hole is net double bogey. Pick up and enter that.','Closest to the pin: one par 3 a day. The first group out places the marker; the last group brings it in.','The standings go up every evening. The next day’s draft is made out loud, in front of the field.','Ties for daily prizes are shared.','The commissioner settles anything not covered here.'];
-const defDraft=need=>Object.keys(DRAFTS).find(k=>DRAFTS[k].need===need);
+const HOUSE=['Ready golf. Keep pace with the group ahead.','Water and out of bounds are played as lateral: drop within two club-lengths of where the ball went in, one-stroke penalty. No stroke-and-distance off the tee.','No automatic gimmes. A putt can be conceded only by the opposing side in your live match.','Maximum score on any hole is net double bogey. Pick up and enter that.','The standings go up every evening. The next day’s picks are made out loud, in front of the field.','Ties for daily prizes are shared.','The commissioner settles anything not covered here.'];
 
 function template(keep){
   const par=[4,4,3,5,4,4,3,4,5,4,3,4,5,4,4,3,4,5],si=[7,11,15,1,9,3,17,13,5,8,16,2,6,12,4,18,14,10];
   const co=(id,name)=>({id,name,tee:'Tees TBD',rating:72,slope:130,par:[...par],si:[...si],tbd:true});
-  const rd=(name,day,course,format,draft)=>({name,day,course,format,draft,allow:100,when:'',ctp:'',ld:''});
-  return {v:3,name:'The JT40 Invitational',honoree:'JT',venue:'Reunion Resort · Kissimmee, Florida',current:1,skinsCarry:true,partnerDay:5,hcpCap:25,sandbag:7,
+  const rd=(name,day,course,format,draft,team)=>({name,day,course,format,draft,team,allow:90,when:'',ctp:'',ld:''});
+  return {v:4,name:'The JT40 Invitational',honoree:'JT',venue:'Reunion Resort · Kissimmee, Florida',current:1,skinsCarry:true,hcpCap:25,sandbag:7,
     players:Array.from({length:8},(_,i)=>({id:'p'+(i+1),name:'Player '+(i+1),hi:6+i*2})),
     courses:[co('watson','Watson Course'),co('palmer','Palmer Course'),co('nicklaus','Nicklaus Course')],
-    rounds:[rd('The Opener','Tuesday','watson','sixesSilent','top'),rd('Partners Day','Wednesday','palmer','fourballSixes','bottom'),
-      rd('Call Your Shot','Thursday','nicklaus','singles','challenge'),rd('Moving Day','Friday','palmer','elevensPairs','top'),
-      rd('Championship Saturday','Saturday','watson','fourball','bottom')],
+    rounds:[rd('The Warm-Up','Tuesday','watson','sixesSingles','auto',false),rd('Captains’ Day','Wednesday','palmer','nassauBB','captains',false),
+      rd('Elevens','Thursday','nicklaus','elevensBB','captains',false),rd('Team Day','Friday','palmer','sixesBB','teamPairs',true),
+      rd('Championship Saturday','Saturday','watson','nassauSingles','teamSnake',true)],
     house:[...HOUSE],
-    prizes:[{k:'champ',label:'Individual Champion',amt:0},{k:'partner',label:'Partner Champions (each)',amt:0},
-      {k:'duo',label:'Duo of the day — best duo on the other team days (each)',amt:0},{k:'medal',label:'Daily medal — best net Stableford, each day',amt:0},
-      {k:'skins',label:'Skins pot — each day',amt:0},{k:'ctp',label:'Closest to the pin — each day',amt:0},{k:'ld',label:'Long drive — each day',amt:0}],
+    prizes:[{k:'champ',label:'Individual Champion',amt:0},{k:'team',label:'Team Cup — each player on the winning team',amt:0},
+      {k:'medal',label:'Daily medal — best net Stableford, each day',amt:0},{k:'skins',label:'Skins pot — each day',amt:0},
+      {k:'ctp',label:'Closest to the pin — each day it’s played',amt:0},{k:'ld',label:'Long drive — each day it’s played',amt:0}],
     ...(keep||{})};
 }
-
-/* Weeks saved by the earlier version are shown with the new games; nothing is written until someone edits. */
+/* Weeks saved by earlier versions open with the new default week; players, courses and settings are kept. Nothing is written until someone edits. */
 function normalize(c){
-  if(!c||c.v!==2)return c||null;
-  const t=template(),n=JSON.parse(JSON.stringify(c));n.v=3;
-  n.rounds=t.rounds.map((R,i)=>({...R,...(c.rounds[i]?{course:c.rounds[i].course,when:c.rounds[i].when,ctp:c.rounds[i].ctp,ld:c.rounds[i].ld,allow:c.rounds[i].allow||100}:{})}));
-  return n;
+  if(!c)return null;if(c.v===4)return c;
+  const keep={};['name','venue','honoree','players','courses','house','hcpCap','sandbag','skinsCarry','current'].forEach(k=>{if(c[k]!=null)keep[k]=c[k];});
+  const t=template(keep);
+  (c.rounds||[]).forEach((R,i)=>{if(t.rounds[i]){t.rounds[i].when=R.when||'';if(t.courses.some(x=>x.id===R.course))t.rounds[i].course=R.course;}});
+  (c.prizes||[]).forEach(p=>{const q=t.prizes.find(x=>x.k===p.k);if(q)q.amt=p.amt;});
+  return t;
 }
+
 /* ---------- state + storage ---------- */
 let cfg=null,draft={days:{}},side={},scores={},keeps={},db=null,dl=null,mode='loading',note='',needRender=false,memo=new Map();
-const ui={view:'leaderboard',r:null,g:0,hole:0,tvI:0,tvPause:false,confirm:null,rb:null,dr:null};
-const LS='jt40-v2';
+const ui={view:'leaderboard',r:null,g:0,hole:0,tvI:0,tvPause:false,confirm:null,rb:null,dr:null,swap:null};
+const LS='jt40-v4';
 const lsAll=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}};
 const lsPut=(p,d)=>{try{const o=lsAll();if(d==null)delete o[p];else o[p]=d;localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
 const W={};
@@ -306,7 +311,9 @@ function apply(path,d){
   if(path==='t/config')cfg=normalize(d);
   else if(path==='t/draft')draft={days:{},...(d||{})};
   else if(path==='t/side')side=d||{};
-  else if(path.startsWith('scores/')){const m=path.slice(7).match(/^r(\d)-(.+)$/);if(m){(scores[m[1]]||(scores[m[1]]={}))[m[2]]=d?d.h:undefined;(keeps[m[1]]||(keeps[m[1]]={}))[m[2]]=d?d.k:undefined;}}
+  else if(path.startsWith('scores/')){const m=path.slice(7).match(/^r(\d)-(.+)$/);if(m){
+    if(m[2].startsWith('K-'))(keeps[m[1]]||(keeps[m[1]]={}))[m[2].slice(2)]=d?d.k:undefined;
+    else (scores[m[1]]||(scores[m[1]]={}))[m[2]]=d?d.h:undefined;}}
 }
 function save(path,data){apply(path,data);const w=W[path]||(W[path]={busy:false,next:null,t:0});w.next=data;clearTimeout(w.t);w.t=setTimeout(()=>flush(path),350);}
 async function flush(path){
@@ -327,33 +334,35 @@ const P=id=>cfg.players.find(p=>p.id===id);
 const nm=id=>P(id)?.name||'—';
 const R_=r=>cfg.rounds[r-1];
 const ND=()=>cfg.rounds.length;
-const F=r=>FORMATS[R_(r).format]||FORMATS.fourball;
-const DK=r=>{const k=R_(r).draft;return DRAFTS[k]&&DRAFTS[k].need===F(r).need?k:defDraft(F(r).need);};
+const F=r=>FORMATS[R_(r).format]||FORMATS.nassauBB;
+const isTeam=r=>!!R_(r).team&&F(r).need!=='groups';
+const draftsFor=r=>Object.keys(DRAFTS).filter(k=>DRAFTS[k].need===F(r).need&&DRAFTS[k].team===isTeam(r));
+const DK=r=>{const k=R_(r).draft,ok=draftsFor(r);return ok.includes(k)?k:ok[0];};
 const course=R=>cfg.courses.find(c=>c.id===R.course)||cfg.courses[0];
 const allIds=()=>cfg.players.map(p=>p.id);
 const hiOf=p=>Math.min(+P(p)?.hi||0,+cfg.hcpCap||99);
 function CH(pid,R){const c=course(R);if(!P(pid)||!c)return 0;const par=sum(c.par);return Math.round(hiOf(pid)*(+c.slope||113)/113+((+c.rating||par)-par));}
 const PH=(pid,R)=>Math.round(CH(pid,R)*(+R.allow||100)/100);
 function stOn(s,si){si=+si||18;if(s>=0)return Math.floor(s/18)+(si<=s%18?1:0);const g=-s;return -(Math.floor(g/18)+(si>18-g%18?1:0));}
-function G(r,u,h){const v=scores[r]?.[u]?.[h];return v==null||v===''?null:+v;}
+function G(r,p,h){const v=scores[r]?.[p]?.[h];return v==null||v===''?null:+v;}
 const uid=ps=>ps.join('_');
-const uPlayers=u=>String(u).split('_');
-const uName=u=>uPlayers(u).map(nm).join(' & ');
+const names=ps=>ps.map(nm).join(' & ');
 const started=r=>Object.values(scores[r]||{}).some(a=>a&&a.some(v=>v!=null&&v!==''));
 const dayLabel=r=>R_(r).day||'Day '+r;
 const dayShort=r=>(R_(r).day||'D'+r).slice(0,3);
-const maxDay=r=>24;
+const maxDay=r=>F(r).score==='margin'?12:24;
+const teamDays=()=>cfg.rounds.map((R,i)=>i+1).filter(isTeam);
+const firstTeamDay=()=>teamDays()[0]||0;
+const pairKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 
-function unitPH(r,u){const R=R_(r),f=F(r),ps=uPlayers(u);if(ps.length<2||!f.w)return PH(ps[0],R);
-  const ch=ps.map(p=>CH(p,R)).sort((a,b)=>a-b);return Math.round((ch[0]*f.w[0]+ch[1]*f.w[1])*(+R.allow||100)/100);}
-function unitRound(r,u){return M(`ur${r}:${u}`,()=>{
-  const c=course(R_(r)),ph=unitPH(r,u);let thru=0,gross=0,net=0,stb=0,par=0;const hs=[];
-  for(let h=0;h<18;h++){const g=G(r,u,h);if(g==null){hs.push(null);continue;}
+function playerRound(r,p){return M(`pr${r}:${p}`,()=>{
+  const c=course(R_(r)),ph=PH(p,R_(r));let thru=0,gross=0,net=0,stb=0,par=0;const hs=[];
+  for(let h=0;h<18;h++){const g=G(r,p,h);if(g==null){hs.push(null);continue;}
     thru++;gross+=g;const n=g-stOn(ph,c.si[h]);net+=n;par+=+c.par[h];const s=Math.max(0,2+(+c.par[h])-n);stb+=s;hs.push({g,n,s});}
-  return {u,ph,thru,gross,net,toPar:net-par,stb,hs};
+  return {p,ph,thru,gross,net,toPar:net-par,stb,hs};
 });}
 
-/* standings: JT40 points from days before `before`; tiebreak Shadow Stableford, then last-day back-nine Stableford, then lower index */
+/* standings: points from days before `before`; ties by Shadow Stableford, then last-day back nine, then lower index */
 function standings(before){before=before??ND()+1;return M('st'+before,()=>{
   const rows=allIds().map(p=>({p,d:[],pts:0,stb:0,b9:0}));
   for(let r=1;r<=ND();r++){const live=r<before,dp=live?dayPts(r):null;
@@ -363,100 +372,136 @@ function standings(before){before=before??ND()+1;return M('st'+before,()=>{
 });}
 const seeds=r=>standings(r).map(x=>x.p);
 
-/* the day's draft: what is next, and the structure it produces */
+/* who has played with whom before day r (same group), and who has partnered whom */
+function history(before){return M('hi'+before,()=>{
+  const g={},pa={};
+  for(let d=1;d<before;d++){const s=structure(d);if(!s.done)continue;
+    s.groups.forEach(gr=>{for(let i=0;i<gr.length;i++)for(let j=i+1;j<gr.length;j++){const k=pairKey(gr[i],gr[j]);g[k]=(g[k]||0)+1;}});
+    s.duos.forEach(du=>{const k=pairKey(du[0],du[1]);pa[k]=(pa[k]||0)+1;});}
+  return {g,pa};
+});}
+const groupCost=(gs,h)=>sum(gs.map(gr=>{let c=0;for(let i=0;i<gr.length;i++)for(let j=i+1;j<gr.length;j++)c+=h.g[pairKey(gr[i],gr[j])]||0;return c;}));
+const partnerCost=(ds,h)=>sum(ds.map(d=>h.pa[pairKey(d[0],d[1])]||0));
+function combos(arr,k){if(!k)return [[]];if(arr.length<k)return [];const [x,...rest]=arr;return [...combos(rest,k-1).map(c=>[x,...c]),...combos(rest,k)];}
+function autoGroups(r){return M('ag'+r,()=>{
+  const s=seeds(r),h=history(r),ix=p=>s.indexOf(p);let best=null;
+  combos(s.slice(1),3).forEach(c=>{const A=[s[0],...c],B=s.filter(p=>!A.includes(p)),gs=[A,B];
+    const cost=groupCost(gs,h),bal=Math.abs(sum(A.map(ix))-sum(B.map(ix))),adj=sum(gs.map(g=>{let n=0;for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)if(Math.abs(ix(g[i])-ix(g[j]))===1)n++;return n;}));
+    const key=[cost,bal,adj],i=best?key.findIndex((v,j)=>v!==best.key[j]):-1;if(!best||(i>=0&&key[i]<best.key[i]))best={key,gs};});
+  return best.gs.map(g=>[...g].sort((a,b)=>ix(a)-ix(b)));
+});}
+function duoGroups(r,duos){const h=history(r),opts=[[0,1,2,3],[0,2,1,3],[0,3,1,2]];let best=null;
+  opts.forEach(o=>{const gs=[[...duos[o[0]],...duos[o[1]]],[...duos[o[2]],...duos[o[3]]]],c=groupCost(gs,h);if(!best||c<best.c)best={c,o};});
+  return [[duos[best.o[0]],duos[best.o[1]]],[duos[best.o[2]],duos[best.o[3]]]];}
+function autoTeamPairs(r,T){const h=history(r),splits=t=>[[[t[0],t[1]],[t[2],t[3]]],[[t[0],t[2]],[t[1],t[3]]],[[t[0],t[3]],[t[1],t[2]]]];let best=null;
+  splits(T.A).forEach(a=>splits(T.B).forEach(b=>[[0,1],[1,0]].forEach(([i,j])=>{const gs=[[...a[0],...b[i]],[...a[1],...b[j]]],c=groupCost(gs,h)+3*partnerCost([...a,...b],h);
+    if(!best||c<best.c)best={c,A:[...a[0],...a[1]],B:[...b[i],...b[j]]};})));
+  return {A:best.A,B:best.B};}
+
+/* Team Cup teams: top 2 before the first team day captain a snake draft */
+function teamCaps(){const t=draft.teams;return t?.caps||seeds(firstTeamDay()).slice(0,2);}
+function teamNext(){if(!firstTeamDay())return null;const caps=teamCaps(),picks=draft.teams?.picks||[],order=[0,1,1,0,0,1];if(picks.length>=6)return null;
+  const used=new Set([...caps,...picks.map(x=>x.p)]);return {c:caps[order[picks.length]],avail:seeds(firstTeamDay()).filter(p=>!used.has(p)),n:picks.length+1,of:6,teamDraft:true,verb:'drafts'};}
+function teams(){return M('tm',()=>{const t=draft.teams;if(!t||(t.picks||[]).length<6)return null;const caps=t.caps;return {A:[caps[0],...t.picks.filter(x=>x.c===caps[0]).map(x=>x.p)],B:[caps[1],...t.picks.filter(x=>x.c===caps[1]).map(x=>x.p)]};});}
+const teamName=k=>{const T=teams(),c=T?T[k][0]:teamCaps()[k==='A'?0:1];return 'Team '+nm(c);};
+const teamOf=p=>{const T=teams();return !T?null:T.A.includes(p)?'A':T.B.includes(p)?'B':null;};
+
+/* the day's picks: what is next, and the matchups they produce */
 function draftOf(r){const d=draft.days?.[r];return d&&d.type===DK(r)?d:{picks:[]};}
 function draftNext(r){
-  const k=DK(r),s=seeds(r),dr=draftOf(r),picks=dr.picks||[];
-  if(k==='groups'){const caps=dr.caps||[s[0],s[1]],order=[caps[1],caps[0],caps[0],caps[1],caps[1],caps[0]],used=new Set([...caps,...picks.map(x=>x.p)]);
-    return picks.length>=6?null:{c:order[picks.length],avail:s.filter(p=>!used.has(p)),caps,n:picks.length+1,of:6};}
-  if(k==='bottom'||k==='top'){const pool=k==='bottom'?s.slice(0,4):s.slice(4),pickers=k==='bottom'?s.slice(4).reverse():s.slice(0,4);
+  const k=DK(r),dr=draftOf(r),picks=dr.picks||[];
+  if(isTeam(r)){const tn=teamNext();if(tn)return tn;}
+  const s=isTeam(r)?null:seeds(r);
+  if(k==='groupDraft'){const caps=dr.caps||[s[0],s[1]],order=[caps[1],caps[0],caps[0],caps[1],caps[1],caps[0]],used=new Set([...caps,...picks.map(x=>x.p)]);
+    return picks.length>=6?null:{c:order[picks.length],avail:s.filter(p=>!used.has(p)),caps,n:picks.length+1,of:6,verb:'adds to their group'};}
+  if(k==='captains'){if(picks.length>=3)return null;const used=new Set(picks.flatMap(x=>[x.c,x.p]));
+    return {c:s[picks.length],avail:s.slice(3).filter(p=>!used.has(p)),n:picks.length+1,of:3,verb:'picks a partner'};}
+  if(k==='shack'||k==='leaders'){const pool=k==='shack'?s.slice(0,4):s.slice(4),pickers=k==='shack'?s.slice(4).reverse():s.slice(0,4);
     const used=new Set(picks.flatMap(x=>[x.c,x.p]));const c=pickers.find(p=>!used.has(p));
-    return picks.length>=4||!c?null:{c,avail:pool.filter(p=>!used.has(p)),n:picks.length+1,of:4};}
-  const used=new Set(picks.flatMap(x=>[x.c,x.p])),un=[...s].reverse().filter(p=>!used.has(p));
-  return un.length<=2?null:{c:un[0],avail:s.filter(p=>!used.has(p)&&p!==un[0]),n:picks.length+1,of:3};
+    return picks.length>=4||!c?null:{c,avail:pool.filter(p=>!used.has(p)),n:picks.length+1,of:4,verb:'picks a partner'};}
+  if(k==='challenge'){const used=new Set(picks.flatMap(x=>[x.c,x.p])),un=[...s].reverse().filter(p=>!used.has(p));
+    return un.length<=2?null:{c:un[0],avail:s.filter(p=>!used.has(p)&&p!==un[0]),n:picks.length+1,of:3,verb:'calls out'};}
+  if(k==='teamSnake'){const T=teams();if(picks.length>=7)return null;const [t,mi,role]=SNAKE[picks.length],used=new Set(picks.map(x=>x.p));
+    const sent=role==='answer'?picks.find((x,i)=>SNAKE[i][1]===mi)?.p:null;
+    return {c:T[t][0],team:t,avail:T[t].filter(p=>!used.has(p)),n:picks.length+1,of:7,verb:role==='send'?`sends out for Match ${mi+1}`:`names the opponent for Match ${mi+1}${sent?' (v '+nm(sent)+')':''}`};}
+  return null;
 }
+function teamPairOrder(r){const T=teams(),dr=draftOf(r),ok=(o,t)=>o&&o.length===4&&t.every(p=>o.includes(p));
+  return ok(dr.A,T.A)&&ok(dr.B,T.B)?{A:dr.A,B:dr.B}:autoTeamPairs(r,T);}
 function structure(r){return M('sx'+r,()=>{
-  const f=F(r),k=DK(r),dr=draftOf(r),picks=dr.picks||[],s={done:false,groups:[],matches:[],duos:[]};
-  const legs=LEGS[f.legs]||[],el=f.legs==='eleven';
-  const rr=gs=>gs.forEach((grp,gi)=>SEG.forEach((pp,sk)=>pp.forEach(([i,j])=>s.matches.push({a:[grp[i]],b:[grp[j]],g:gi,six:sk,from:6*sk,to:6*sk+6,legs:[[`Holes ${6*sk+1}–${6*sk+6}`,6*sk,6*sk+6]]}))));
+  const f=F(r),k=DK(r),dr=draftOf(r),picks=dr.picks||[],s={done:false,groups:[],matches:[],duos:[],team:isTeam(r)};
+  const legs=LEGS[f.legs]||[],el=f.legs==='eleven',mk=(a,b,g)=>({a,b,g,from:0,to:18,legs,eleven:el});
   if(draftNext(r))return s;
-  if(k==='groups'){
-    const caps=dr.caps||seeds(r).slice(0,2);s.groups=caps.map(c=>[c,...picks.filter(x=>x.c===c).map(x=>x.p)]);
-    rr(s.groups);
+  if(isTeam(r)){
+    const T=teams();if(!T)return s;
+    if(f.need==='duos'){const o=teamPairOrder(r);s.duos=[[o.A[0],o.A[1]],[o.B[0],o.B[1]],[o.A[2],o.A[3]],[o.B[2],o.B[3]]];
+      s.matches=[mk(s.duos[0],s.duos[1],0),mk(s.duos[2],s.duos[3],1)];s.groups=[[...s.duos[0],...s.duos[1]],[...s.duos[2],...s.duos[3]]];}
+    else{const ms=[{},{},{},{}];picks.forEach((x,i)=>{const [t,mi]=SNAKE[i];ms[mi][t]=x.p;});const left=T.A.find(p=>!picks.some(x=>x.p===p));ms[3].A=ms[3].A||left;
+      s.matches=ms.map((m,i)=>mk([m.A],[m.B],i<2?0:1));s.groups=[[ms[0].A,ms[0].B,ms[1].A,ms[1].B],[ms[2].A,ms[2].B,ms[3].A,ms[3].B]];}
+  }else if(f.need==='groups'){
+    s.groups=k==='groupDraft'?(dr.caps||seeds(r).slice(0,2)).map(c=>[c,...picks.filter(x=>x.c===c).map(x=>x.p)]):autoGroups(r);
+    s.groups.forEach((g,gi)=>SEG.forEach((pp,sk)=>pp.forEach(([i,j])=>s.matches.push({a:[g[i]],b:[g[j]],g:gi,from:6*sk,to:6*sk+6,legs:[[`Holes ${6*sk+1}–${6*sk+6}`,6*sk,6*sk+6]]}))));
   }else if(f.need==='matches'){
-    const used=new Set(picks.flatMap(x=>[x.c,x.p])),rest=allIds().filter(p=>!used.has(p));
-    const pairs=[...picks.map(x=>[x.c,x.p]),rest];
-    s.matches=pairs.map((pr,i)=>({a:[pr[0]],b:[pr[1]],g:Math.floor(i/2),from:0,to:18,legs,eleven:el}));
-    s.groups=[[...pairs[0],...pairs[1]],[...pairs[2],...pairs[3]]];
-  }else if(f.split){
-    const sd=seeds(r);s.duos=picks.map(x=>[x.c,x.p]);s.groups=[sd.slice(0,4),sd.slice(4)];rr(s.groups);
+    let pairs;
+    if(k==='challenge'){const used=new Set(picks.flatMap(x=>[x.c,x.p]));pairs=[...picks.map(x=>[x.c,x.p]),allIds().filter(p=>!used.has(p))];}
+    else pairs=autoGroups(r).flatMap(g=>[[g[0],g[1]],[g[2],g[3]]]);
+    s.matches=pairs.map((pr,i)=>mk([pr[0]],[pr[1]],Math.floor(i/2)));s.groups=[[...pairs[0],...pairs[1]],[...pairs[2],...pairs[3]]];
   }else{
-    const st=standings(r),pt=Object.fromEntries(st.map(x=>[x.p,x])),score=d=>sum(d.map(p=>pt[p].pts)),stb=d=>sum(d.map(p=>pt[p].stb)),hi=d=>sum(d.map(hiOf));
-    s.duos=picks.map(x=>[x.c,x.p]).sort((a,b)=>score(b)-score(a)||stb(b)-stb(a)||hi(a)-hi(b));
-    const side=d=>f.one?[uid(d)]:d;
-    s.matches=[0,2].map((i,gi)=>({a:side(s.duos[i]),b:side(s.duos[i+1]),g:gi,from:0,to:18,legs,eleven:el}));
-    s.groups=[[...s.duos[0],...s.duos[1]],[...s.duos[2],...s.duos[3]]];
+    let duos;
+    if(k==='captains'){const used=new Set(picks.flatMap(x=>[x.c,x.p]));duos=[...picks.map(x=>[x.c,x.p]),allIds().filter(p=>!used.has(p))];}
+    else duos=picks.map(x=>[x.c,x.p]);
+    const st=standings(r),pt=Object.fromEntries(st.map(x=>[x.p,x])),score=d=>sum(d.map(p=>pt[p].pts)),stb=d=>sum(d.map(p=>pt[p].stb));
+    duos.sort((a,b)=>score(b)-score(a)||stb(b)-stb(a));
+    const gs=duoGroups(r,duos);s.duos=gs.flat();s.matches=gs.map((g,gi)=>mk(g[0],g[1],gi));s.groups=gs.map(g=>[...g[0],...g[1]]);
   }
   s.done=true;return s;
 });}
-function unitOf(r,p){if(F(r).one){const d=structure(r).duos.find(d=>d.includes(p));if(d)return uid(d);}return p;}
-const playerRound=(r,p)=>({...unitRound(r,unitOf(r,p)),p});
-function groupUnits(r,grp){return [...new Set(grp.map(p=>unitOf(r,p)))];}
-function roundUnits(r){return [...new Set(allIds().map(p=>unitOf(r,p)))];}
 
-/* 11s: walk the holes in order; keeps and passes become forced once 11 are kept or 7 passed */
-function elevenState(r,u){return M(`el${r}:${u}`,()=>{
-  const c=course(R_(r)),x=unitRound(r,u),k=keeps[r]?.[u]||[],st=[];let kept=0,passed=0,toP=0,good=0,scored=0;
+/* 11s: walk the holes in order for one side; keeps/passes become forced once 11 kept or 7 passed */
+function elevenState(r,ps){const key=uid(ps);return M(`el${r}:${key}`,()=>{
+  const c=course(R_(r)),k=keeps[r]?.[key]||[],st=[];let kept=0,passed=0,tp=0,scored=0;
+  const best=h=>{const ns=ps.map(p=>playerRound(r,p).hs[h]);return ns.some(x=>!x)?null:Math.min(...ns.map(x=>x.n));};
   for(let h=0;h<18;h++){let v;
-    if(kept>=11)v='fpass';else if(passed>=7)v='fkeep';else v=k[h]===true?'keep':k[h]===false?'pass':null;
-    st.push(v);
-    if(v==='keep'||v==='fkeep'){kept++;const hs=x.hs[h];if(hs){scored++;const d=hs.n-(+c.par[h]);toP+=d;if(d<=0)good++;}}
-    else if(v==='pass'||v==='fpass')passed++;}
-  return {st,kept,passed,toPar:toP,good,scored,done:kept===11&&scored===11};
+    if(kept>=11)v='fpass';else if(passed>=7)v='fkeep';else v=k[h]===true?'keep':k[h]===false?'pass':null;st.push(v);
+    if(v==='keep'||v==='fkeep'){kept++;const b=best(h);if(b!=null){scored++;tp+=b-(+c.par[h]);}}else if(v==='pass'||v==='fpass')passed++;}
+  return {key,st,kept,passed,toPar:tp,scored,done:kept===11&&scored===11};
 });}
 function evalEleven(r,m){
-  const ptsBy={},ss={},kept={};
-  [...m.a,...m.b].forEach(u=>{const e=elevenState(r,u);ss[u]=e;uPlayers(u).forEach(p=>{ptsBy[p]=e.good;kept[p]=e.kept;});});
-  const tot=us=>sum(us.map(u=>ss[u].toPar)),cnt=us=>sum(us.map(u=>ss[u].scored));
-  const ta=tot(m.a),tb=tot(m.b),done=[...m.a,...m.b].every(u=>ss[u].done),d=tb-ta,lead=d>0?'A':d<0?'B':null;
-  if(done){if(lead)(lead==='A'?m.a:m.b).forEach(u=>uPlayers(u).forEach(p=>ptsBy[p]+=13));else[...m.a,...m.b].forEach(u=>uPlayers(u).forEach(p=>ptsBy[p]+=6.5));}
-  const all=[...m.a,...m.b],thru=Math.min(...all.map(u=>unitRound(r,u).thru)),n=11*m.a.length;
-  const txt=done?(d?`Wins by ${Math.abs(d)}`:'Halved'):(cnt(m.a)||cnt(m.b))?`${toPar(ta)} (${cnt(m.a)}/${n}) v ${toPar(tb)} (${cnt(m.b)}/${n})`:'Not started';
-  return {m,marks:Array(18).fill(null),legs:[{name:'11s total',thru:cnt(m.a)+cnt(m.b),n:2*n,done,d,lead,txt}],pts:ptsBy,kept,thru,n:18};
+  const ea=elevenState(r,m.a),eb=elevenState(r,m.b),done=ea.done&&eb.done,d=eb.toPar-ea.toPar,lead=d>0?'A':d<0?'B':null,dd=Math.min(Math.abs(d),11);
+  let sp=[0,0];if(done)sp=lead==='A'?[13+dd,11-dd]:lead==='B'?[11-dd,13+dd]:[12,12];
+  const txt=done?(d?`Wins by ${Math.abs(d)}`:'Tied'):(ea.scored||eb.scored)?`${toPar(ea.toPar)} (${ea.scored}/11) v ${toPar(eb.toPar)} (${eb.scored}/11)`:'Not started';
+  const pts={};m.a.forEach(p=>pts[p]=sp[0]);m.b.forEach(p=>pts[p]=sp[1]);
+  return {m,marks:Array(18).fill(null),legs:[{name:'11s total',thru:ea.scored+eb.scored,n:22,done,d,lead,txt}],sp,pts,ea,eb,thru:Math.min(...[...m.a,...m.b].map(p=>playerRound(r,p).thru)),eleven:true};
 }
-/* one match: a point per hole won (to the counting ball), +2 per bet won, +1 each per bet halved */
+/* one match: holes and bets (holes scoring) or winning margin (margin scoring); both partners earn the side's points */
+const MARGIN=d=>d>=3?4:d===2?3:2;
 function evalMatch(r,m){return M(`em${r}:${m.a}|${m.b}|${m.from}`,()=>{
   if(m.eleven)return evalEleven(r,m);
-  const c=course(R_(r)),net=(u,h)=>{const g=G(r,u,h);return g==null?null:g-stOn(unitPH(r,u),c.si[h]);};
-  const ptsBy={},add=(u,n)=>uPlayers(u).forEach(p=>ptsBy[p]=(ptsBy[p]||0)+n);
-  [...m.a,...m.b].forEach(u=>add(u,0));
-  const marks=[];
-  for(let h=m.from;h<m.to;h++){const na=m.a.map(u=>net(u,h)),nb=m.b.map(u=>net(u,h));
+  const c=course(R_(r)),sc=F(r).score,net=(p,h)=>{const x=playerRound(r,p).hs[h];return x?x.n:null;};
+  const sp=[0,0],marks=[];
+  for(let h=m.from;h<m.to;h++){const na=m.a.map(p=>net(p,h)),nb=m.b.map(p=>net(p,h));
     if([...na,...nb].some(v=>v==null)){marks.push(null);continue;}
     const ba=Math.min(...na),bb=Math.min(...nb);
-    if(ba<bb){marks.push('A');m.a.forEach((u,i)=>{if(na[i]===ba)add(u,1);});}
-    else if(bb<ba){marks.push('B');m.b.forEach((u,i)=>{if(nb[i]===bb)add(u,1);});}
-    else marks.push('H');}
+    if(ba<bb){marks.push('A');if(sc==='holes')sp[0]++;}else if(bb<ba){marks.push('B');if(sc==='holes')sp[1]++;}else{marks.push('H');if(sc==='holes'){sp[0]+=.5;sp[1]+=.5;}}}
   const legs=m.legs.map(([name,f,t])=>{let wa=0,wb=0,thru=0;
     for(let h=f;h<t;h++){const x=marks[h-m.from];if(x){thru++;if(x==='A')wa++;else if(x==='B')wb++;}}
     const n=t-f,done=thru===n,d=wa-wb,lead=d>0?'A':d<0?'B':null;
-    if(done){if(lead)(lead==='A'?m.a:m.b).forEach(u=>add(u,2));else[...m.a,...m.b].forEach(u=>add(u,1));}
+    if(done){if(sc==='margin'){if(lead)sp[lead==='A'?0:1]+=MARGIN(Math.abs(d));else{sp[0]+=1;sp[1]+=1;}}
+      else{if(lead)sp[lead==='A'?0:1]+=2;else{sp[0]+=1;sp[1]+=1;}}}
     return {name,f,t,wa,wb,thru,n,done,d,lead};});
-  return {m,marks,legs,pts:ptsBy,thru:marks.filter(Boolean).length,n:m.to-m.from};
+  const pts={};m.a.forEach(p=>pts[p]=sp[0]);m.b.forEach(p=>pts[p]=sp[1]);
+  return {m,marks,legs,sp,pts,thru:marks.filter(Boolean).length};
 });}
 function dayPts(r){return M('dp'+r,()=>{const o=Object.fromEntries(allIds().map(p=>[p,0]));
   structure(r).matches.forEach(m=>{const e=evalMatch(r,m);for(const p in e.pts)o[p]+=e.pts[p];});return o;});}
-function duoBoard(r){return M('db'+r,()=>{
-  const f=F(r);
-  if(f.split){const dp=dayPts(r);return structure(r).duos.map(d=>{const xs=d.map(p=>unitRound(r,p));return {d,pts:dp[d[0]]+dp[d[1]],stb:sum(xs.map(x=>x.stb)),thru:Math.min(...xs.map(x=>x.thru)),best:null};}).sort((a,b)=>b.pts-a.pts||b.stb-a.stb);}
-  return structure(r).duos.map(d=>{let stb,thru,best;
-    if(f.one){const x=unitRound(r,uid(d));stb=x.stb;thru=x.thru;best=x.thru===18?x.net:null;}
-    else{const xs=d.map(p=>unitRound(r,p));stb=sum(xs.map(x=>x.stb));thru=Math.min(...xs.map(x=>x.thru));const full=xs.filter(x=>x.thru===18).map(x=>x.net);best=full.length?Math.min(...full):null;}
-    return {d,stb,thru,best};}).sort((a,b)=>b.stb-a.stb||(a.best??999)-(b.best??999));
-});}
+/* Team Cup: each match adds the side's points to its team once */
+function teamTotals(){return M('tt',()=>{const t={A:0,B:0,stbA:0,stbB:0,days:[]};
+  teamDays().forEach(r=>{const s=structure(r),x={r,A:0,B:0};if(s.done)s.matches.forEach(m=>{const e=evalMatch(r,m);x.A+=e.sp[0];x.B+=e.sp[1];});t.A+=x.A;t.B+=x.B;t.days.push(x);
+    const T=teams();if(T){T.A.forEach(p=>t.stbA+=playerRound(r,p).stb);T.B.forEach(p=>t.stbB+=playerRound(r,p).stb);}});
+  t.max=sum(teamDays().map(r=>24*(F(r).need==='duos'?2:4)));return t;});}
 function skins(r){return M('sk'+r,()=>{
-  const c=course(R_(r)),us=roundUnits(r),res=[],won={};let carry=0;
-  for(let h=0;h<18;h++){const nets=us.map(u=>{const g=G(r,u,h);return g==null?null:g-stOn(unitPH(r,u),c.si[h]);});
+  const us=allIds(),res=[],won={};let carry=0;
+  for(let h=0;h<18;h++){const nets=us.map(p=>{const x=playerRound(r,p).hs[h];return x?x.n:null;});
     if(nets.some(v=>v==null)){res.push({h});continue;}
     const mn=Math.min(...nets),w=us.filter((u,i)=>nets[i]===mn);
     if(w.length===1){won[w[0]]=(won[w[0]]||0)+1+carry;res.push({h,u:w[0],v:1+carry});carry=0;}
@@ -464,13 +509,9 @@ function skins(r){return M('sk'+r,()=>{
   return {res,won,total:sum(Object.values(won)),carry};
 });}
 function dailyMedal(r){const rows=allIds().map(p=>playerRound(r,p)).filter(x=>x.thru===18);if(!rows.length)return null;const mx=Math.max(...rows.map(x=>x.stb));return {stb:mx,who:rows.filter(x=>x.stb===mx).map(x=>x.p)};}
-function sandbaggers(){const out=[];for(let r=1;r<=ND();r++){if(F(r).one)continue;allIds().forEach(p=>{const x=unitRound(r,p);if(x.thru===18&&x.toPar<=-(+cfg.sandbag||7))out.push({r,p,toPar:x.toPar});});}return out;}
-function strokeHoles(r,u){const c=course(R_(r)),s=unitPH(r,u),out=[];for(let h=0;h<18;h++){const n=stOn(s,c.si[h]);if(n)out.push((h+1)+(n>1?'×'+n:n<0?' (gives)':''));}return out;}
-const parHole=(c,n)=>{const idx=c.par.map((p,i)=>i).filter(i=>+c.par[i]===n);return idx.find(i=>i>=9)??idx[0];};
-function sideHoles(r){const R=R_(r),c=course(R),p3=parHole(c,3),p5=parHole(c,5);
-  return {ctp:R.ctp?String(R.ctp):p3!=null?(p3+1)+' (suggested)':'committee’s choice',ld:R.ld?String(R.ld):p5!=null?(p5+1)+' (suggested)':'committee’s choice'};}
-const duoDays=()=>cfg.rounds.map((R,i)=>i+1).filter(r=>F(r).need==='duos');
-const partnerDay=()=>{const d=+cfg.partnerDay;return F(d)?.need==='duos'&&d<=ND()?d:duoDays().at(-1)||0;};
+function sandbaggers(){const out=[];for(let r=1;r<=ND();r++)allIds().forEach(p=>{const x=playerRound(r,p);if(x.thru===18&&x.toPar<=-(+cfg.sandbag||7))out.push({r,p,toPar:x.toPar});});return out;}
+function strokeHoles(r,p){const c=course(R_(r)),s=PH(p,R_(r)),out=[];for(let h=0;h<18;h++){const n=stOn(s,c.si[h]);if(n)out.push((h+1)+(n>1?'×'+n:n<0?' (gives)':''));}return out;}
+const sideHoles=r=>({ctp:R_(r).ctp?String(R_(r).ctp):'',ld:R_(r).ld?String(R_(r).ld):''});
 const dayDone=r=>structure(r).done&&allIds().every(p=>playerRound(r,p).thru===18);
 
 /* ---------- shared pieces ---------- */
@@ -478,88 +519,100 @@ const pz=k=>cfg.prizes.find(p=>p.k===k);
 const amt=k=>money(pz(k)?.amt);
 const legTxt=l=>l.txt?l.txt:!l.thru?'—':l.done?(l.d?`${Math.abs(l.d)} UP`:'Halved'):(l.d?`${Math.abs(l.d)} UP · ${l.thru}/${l.n}`:`AS · ${l.thru}/${l.n}`);
 function dayChips(cur,act){return `<div class="chips" role="group" aria-label="Day">${cfg.rounds.map((R,i)=>`<button class="chip" data-act="${act}" data-r="${i+1}" aria-pressed="${cur===i+1}">${esc(dayShort(i+1))}</button>`).join('')}</div>`;}
-function sideNames(r,us,e,col){return us.map(u=>uPlayers(u).map(p=>`<div>${esc(nm(p))} <span class="pt" style="color:${col}">${pts(e.pts[p]||0)}</span>${e.kept?`<span class="muted small">${e.kept[p]}/11 kept</span>`:''}</div>`).join('')).join('');}
+const sideCol=(r,k)=>isTeam(r)?SIDE[k]:SIDE[k];
 function matchCard(r,e,i){
-  return `<div class="match" style="border-top:5px solid ${e.thru?(e.legs.at(-1).lead?SIDE[e.legs.at(-1).lead]:'#7c8a80'):'#7c8a80'}"><div class="mh"><div class="s a">${sideNames(r,e.m.a,e,SIDE.A)}</div><div class="eyebrow" style="text-align:center">Match ${i+1}<br>${e.thru?'thru '+e.thru:'v'}</div><div class="s b">${sideNames(r,e.m.b,e,SIDE.B)}</div></div>
-  <div class="legs">${e.legs.map(l=>`<div class="leg"><span class="muted small">${esc(l.name)}</span><span class="small">${l.lead?esc((l.lead==='A'?e.m.a:e.m.b).map(uName).join(' & ')):''}</span><span class="st" style="background:${l.lead?SIDE[l.lead]:l.thru?'#7c8a80':'#a8b2a9'}">${esc(legTxt(l))}</span></div>`).join('')}</div>
-  ${e.kept?'':`<div class="strip" aria-hidden="true">${e.marks.map(x=>`<i style="background:${x==='A'?SIDE.A:x==='B'?SIDE.B:x==='H'?'#a8b2a9':''}"></i>`).join('')}</div>`}</div>`;
+  const lab=k=>isTeam(r)?`<div class="eyebrow" style="color:${SIDE[k]}">${esc(teamName(k))}</div>`:'';
+  const sideH=(ps,k,cls)=>`<div class="s ${cls}">${lab(k)}${ps.map(p=>`<div>${esc(nm(p))}</div>`).join('')}<div class="pt" style="color:${SIDE[k]};font-size:1.4em">${pts(e.sp[k==='A'?0:1])}</div></div>`;
+  const last=e.legs.at(-1)||{};
+  return `<div class="match" style="border-top:5px solid ${e.thru&&last.lead?SIDE[last.lead]:'#7c8a80'}"><div class="mh">${sideH(e.m.a,'A','a')}<div class="eyebrow" style="text-align:center">Match ${i+1}<br>${e.thru?'thru '+e.thru:'v'}</div>${sideH(e.m.b,'B','b')}</div>
+  <div class="legs">${e.legs.map(l=>`<div class="leg"><span class="muted small">${esc(l.name)}</span><span class="small">${l.lead?esc(names(l.lead==='A'?e.m.a:e.m.b)):''}</span><span class="st" style="background:${l.lead?SIDE[l.lead]:l.thru?'#7c8a80':'#a8b2a9'}">${esc(legTxt(l))}</span></div>`).join('')}</div>
+  ${e.eleven?'':`<div class="strip" aria-hidden="true">${e.marks.map(x=>`<i style="background:${x==='A'?SIDE.A:x==='B'?SIDE.B:x==='H'?'#a8b2a9':''}"></i>`).join('')}</div>`}</div>`;
 }
 function groupCardRR(r,g,gi){
   const ms=structure(r).matches.filter(m=>m.g===gi).map(m=>evalMatch(r,m)),dp=dayPts(r);
-  return `<div class="match" style="border-top:5px solid var(--green)"><div class="sxh"><b class="eyebrow" style="color:var(--head)">Group ${gi+1}</b>${g.map(p=>{const d=structure(r).duos.find(d=>d.includes(p));return `<span>${esc(nm(p))} · <b class="num">${dp[p]}</b>${d?` <span class="muted small">w/ ${esc(nm(d.find(x=>x!==p)))}</span>`:''}</span>`;}).join('')}</div>
-  ${ms.map(e=>{const l=e.legs[0];return `<div class="seg"><span class="muted small">${esc(l.name)}</span><span class="${l.lead==='A'?'w':''}">${esc(nm(e.m.a[0]))} <span class="pt">${e.pts[e.m.a[0]]}</span></span><span class="st" style="background:${l.lead?'var(--green)':l.thru?'#7c8a80':'#a8b2a9'}">${esc(legTxt(l))}</span><span class="b ${l.lead==='B'?'w':''}"><span class="pt">${e.pts[e.m.b[0]]}</span> ${esc(nm(e.m.b[0]))}</span></div>`;}).join('')}</div>`;
+  return `<div class="match" style="border-top:5px solid var(--green)"><div class="sxh"><b class="eyebrow" style="color:var(--head)">Group ${gi+1}</b>${g.map(p=>`<span>${esc(nm(p))} · <b class="num">${pts(dp[p])}</b></span>`).join('')}</div>
+  ${ms.map(e=>{const l=e.legs[0];return `<div class="seg"><span class="muted small">${esc(l.name)}</span><span class="${l.lead==='A'?'w':''}">${esc(nm(e.m.a[0]))} <span class="pt">${pts(e.sp[0])}</span></span><span class="st" style="background:${l.lead?'var(--green)':l.thru?'#7c8a80':'#a8b2a9'}">${esc(legTxt(l))}</span><span class="b ${l.lead==='B'?'w':''}"><span class="pt">${pts(e.sp[1])}</span> ${esc(nm(e.m.b[0]))}</span></div>`;}).join('')}</div>`;
 }
 function matchesPanel(r){
   const s=structure(r);
-  if(!s.done)return `<p class="muted">Matches appear once the ${esc(DRAFTS[DK(r)].label)} is complete.</p><a class="btn pri" href="#draft" data-act="drgo" data-r="${r}">Go to the draft</a>`;
-  if(F(r).legs==='rr')return `<div class="mgrid">${s.groups.map((g,i)=>groupCardRR(r,g,i)).join('')}</div>`+(F(r).split?'<p class="small muted">Partners are in opposite groups. Duo score = both partners’ points.</p>':'');
+  if(!s.done)return `<p class="muted">Matches appear once ${isTeam(r)&&!teams()?'the Team Cup draft and ':''}the ${esc(DRAFTS[DK(r)].label)} ${DRAFTS[DK(r)].auto?'are':'is'} set.</p><a class="btn pri" href="#draft" data-act="drgo" data-r="${r}">Go to the draft</a>`;
+  if(F(r).legs==='rr')return `<div class="mgrid">${s.groups.map((g,i)=>groupCardRR(r,g,i)).join('')}</div>`;
   return `<div class="mgrid">${s.matches.map((m,i)=>matchCard(r,evalMatch(r,m),i)).join('')}</div>`;
 }
 function indBoard(){
-  const rows=standings(),n=ND(),mx=sum(cfg.rounds.map((R,i)=>maxDay(i+1)));
-  return `<section class="mb" aria-label="Individual Championship"><div class="mbh"><b>Individual Championship</b><span>JT40 points · max ${mx} · tiebreak: Shadow Stableford</span></div><div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th class="r">Pts</th><th class="r">Stbl</th>${cfg.rounds.map((R,i)=>`<th class="c">${esc(dayShort(i+1))}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map((x,i)=>`<tr><td class="pos">${i+1}</td><td>${esc(nm(x.p))}</td><td class="r big ${x.pts>0&&i===0?'red':''}">${x.pts}</td><td class="r grn">${x.stb||'<span class="lite">0</span>'}</td>${x.d.map(v=>`<td class="c">${v&&v.thru?v.pts:'<span class="lite">·</span>'}</td>`).join('')}</tr>`).join('')}
+  const rows=standings(),mx=sum(cfg.rounds.map((R,i)=>maxDay(i+1)));
+  return `<section class="mb" aria-label="Individual Championship"><div class="mbh"><b>Individual Championship</b><span>All ${ND()} days · max ${mx} · tiebreak: Shadow Stableford</span></div><div class="scroll"><table><thead><tr><th>Pos</th><th>Player</th><th class="r">Pts</th><th class="r">Stbl</th>${cfg.rounds.map((R,i)=>`<th class="c">${esc(dayShort(i+1))}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td class="pos">${i+1}</td><td>${teamOf(x.p)?`<span class="dot" style="background:${SIDE[teamOf(x.p)]}"></span>`:''}${esc(nm(x.p))}</td><td class="r big ${x.pts>0&&i===0?'red':''}">${pts(x.pts)}</td><td class="r grn">${x.stb||'<span class="lite">0</span>'}</td>${x.d.map(v=>`<td class="c">${v&&v.thru?pts(v.pts):'<span class="lite">·</span>'}</td>`).join('')}</tr>`).join('')}
   </tbody></table></div></section>`;
 }
-function duoPanel(r){
-  const b=duoBoard(r),pd=r===partnerDay(),sp=F(r).split;if(!b.length)return '';
-  return `<section class="mb" aria-label="${pd?'Partner Championship':'Duo of the day'}"><div class="mbh"><b>${pd?'Partner Championship':sp?'Silent Partners':'Duo of the Day'}</b><span>${esc(dayLabel(r))} · ${sp?'combined JT40 points (tiebreak: Stableford)':'combined net Stableford'}${F(r).one?' (one ball per side)':''} · every duo against all the others</span></div><div class="scroll"><table><thead><tr><th>Pos</th><th>Duo</th><th class="r">Thru</th><th class="r">${sp?'Pts':'Stbl'}</th></tr></thead><tbody>
-  ${b.map((x,i)=>`<tr><td class="pos">${i+1}</td><td>${esc(nm(x.d[0]))} &amp; ${esc(nm(x.d[1]))}</td><td class="r">${x.thru||'<span class="lite">—</span>'}</td><td class="r big ${i===0&&x.thru?'red':''}">${sp?pts(x.pts):x.stb}</td></tr>`).join('')}
-  </tbody></table></div></section>`;
+function cupBoard(){
+  const T=teams();if(!teamDays().length)return '';
+  if(!T)return `<div class="board"><h2>Team Cup</h2><p class="muted">Teams are drafted before ${esc(dayLabel(firstTeamDay()))}: the top two in the standings captain a snake draft.</p><a class="btn" href="#draft" data-act="drgo" data-r="${firstTeamDay()}">Team draft</a></div>`;
+  const t=teamTotals(),tot=t.max||1;
+  const mem=k=>T[k].map((p,i)=>esc(nm(p))+(i===0?' (C)':'')).join(' · ');
+  return `<section class="cup" aria-label="Team Cup">
+  <div class="tm a" style="background:${SIDE.A}"><div class="tn">${esc(teamName('A'))}</div><div class="big">${pts(t.A)}</div><div class="mem">${mem('A')}</div></div>
+  <div class="mid"><div class="cond">Team Cup</div><div class="small" style="color:#cfe3d6">${teamDays().map(dayShort).map(esc).join(' + ')}</div></div>
+  <div class="tm b" style="background:${SIDE.B}"><div class="tn">${esc(teamName('B'))}</div><div class="big">${pts(t.B)}</div><div class="mem">${mem('B')}</div></div>
+  <div class="bar"><span style="width:${t.A/tot*100}%;background:${SIDE.A}"></span><span class="gap"></span><span style="width:${t.B/tot*100}%;background:${SIDE.B}"></span></div></section>`;
 }
 function todayBar(r){const R=R_(r),c=course(R);
-  return `<div class="today"><div><span class="eyebrow">Today · ${esc(dayLabel(r))}${R.when?' · '+esc(R.when):''}</span><b>${esc(R.name)}</b><span class="muted small">${esc(F(r).label)} · ${esc(DRAFTS[DK(r)].label)} · ${esc(c.name)}</span></div><a class="btn pri" href="#rules" data-act="rbgo" data-v="${r}">Today’s rules</a></div>`;}
+  return `<div class="today"><div><span class="eyebrow">Today · ${esc(dayLabel(r))}${R.when?' · '+esc(R.when):''}${isTeam(r)?' · Team Cup day':''}</span><b>${esc(R.name)}</b><span class="muted small">${esc(F(r).label)} · ${esc(DRAFTS[DK(r)].label)} · ${esc(c.name)}</span></div><a class="btn pri" href="#rules" data-act="rbgo" data-v="${r}">Today’s rules</a></div>`;}
 
 /* ---------- views ---------- */
 function vLeader(){
   const cur=+cfg.current||1;let h=todayBar(cur);
+  if(isTeam(cur)||teams())h+=cupBoard();
   h+=`<div class="board"><div class="row sp"><h2>${esc(dayLabel(cur))}’s matches</h2>${structure(cur).done?'<a class="btn" href="#rounds">Match detail</a>':''}</div>${matchesPanel(cur)}</div>`;
   h+=indBoard();
-  if(F(cur).need==='duos')h+=duoPanel(cur);
+  if(!isTeam(cur)&&!teams()&&teamDays().length)h+=cupBoard();
   return h;
 }
 
 /* ----- rules book ----- */
-function hcpText(r){const R=R_(r),f=F(r),a=+R.allow||100;
-  if(f.one)return `Side handicap = ${Math.round(f.w[0]*a)}% of the lower course handicap plus ${Math.round(f.w[1]*a)}% of the higher. Each side plays off its full side handicap.`;
-  return `${a===100?'Full':a+'% of'} course handicap. Every player has one net score per hole, and that number counts in every match that hole is part of.`;}
+function scoreTable(r){const f=F(r),bets=f.legs==='nassau'?'front nine, back nine, overall':'holes 1–6, 7–12, 13–18';
+  if(f.score==='margin')return `<div class="scroll"><table><thead><tr><th>Each six-hole match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Win by 1 hole</td><td class="r">2</td></tr><tr><td>Win by 2 holes</td><td class="r">3</td></tr><tr><td>Win by 3 or more</td><td class="r">4</td></tr><tr><td>Halve the six</td><td class="r">1 each</td></tr><tr><td>Lose</td><td class="r">0</td></tr><tr><td><b>Maximum for the day</b> (3 matches)</td><td class="r"><b>12</b></td></tr></tbody></table></div>`;
+  if(f.score==='eleven')return `<div class="scroll"><table><thead><tr><th>Each match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Every side starts with</td><td class="r">11</td></tr><tr><td>Winner: +2, plus 1 for every stroke of difference</td><td class="r">13 + margin</td></tr><tr><td>Loser: minus 1 for every stroke of difference</td><td class="r">11 − margin</td></tr><tr><td>Tied totals</td><td class="r">12 each</td></tr><tr><td><b>Maximum</b> (margin counts up to 11)</td><td class="r"><b>24</b></td></tr></tbody></table></div><p class="small muted">Example: one side finishes net −1, the other net −3. The −3 side wins by 2: 11 + 2 + 2 = 15. The −1 side gets 11 − 2 = 9.${f.need==='duos'?' Both partners earn their side’s points.':''}</p>`;
+  return `<div class="scroll"><table><thead><tr><th>Each match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Each hole won</td><td class="r">1</td></tr><tr><td>Each hole halved</td><td class="r">½ each</td></tr><tr><td>Win a bet (${bets})</td><td class="r">+2</td></tr><tr><td>Halve a bet</td><td class="r">+1 each</td></tr><tr><td><b>Maximum</b></td><td class="r"><b>24</b></td></tr></tbody></table></div>${f.need==='duos'?'<p class="small muted">Both partners earn every point their side wins.</p>':''}`;}
+function hcpText(r){const a=+R_(r).allow||100;return `${a===100?'Full':a+'% of'} course handicap. Every player has one net score per hole, and that number counts in every match that hole is part of.`;}
 function draftResult(r){
   const s=structure(r),f=F(r),k=DK(r),nms=ps=>ps.map(p=>esc(nm(p))).join(' & ');
-  if(!s.done){const nx=draftNext(r),sd=seeds(r);return `<p class="muted">Draft not complete yet. ${nx?`On the clock: <b>${esc(nm(nx.c))}</b>.`:''}</p><p class="small muted">Seeds for this draft${r===1?' (by Handicap Index, since no points are on the board yet)':''}: ${sd.map((p,i)=>`${i+1}. ${esc(nm(p))}`).join(' · ')}</p>`;}
-  if(k==='groups')return s.groups.map((g,gi)=>`<p><b>Group ${gi+1}</b> (captain ${esc(nm(g[0]))}): ${g.map(p=>esc(nm(p))).join(', ')}</p>`+SEG.map((pp,sk)=>`<div class="mline"><span class="mno eyebrow">Holes ${6*sk+1}–${6*sk+6}</span><span><b>${esc(nm(g[pp[0][0]]))}</b> v <b>${esc(nm(g[pp[0][1]]))}</b></span><span class="v">·</span><span class="b"><b>${esc(nm(g[pp[1][0]]))}</b> v <b>${esc(nm(g[pp[1][1]]))}</b></span></div>`).join('')).join('');
-  if(f.split)return `<p>${s.duos.map((d,i)=>`<b>Duo ${i+1}:</b> ${nms(d)}`).join('<br>')}</p>`+s.groups.map((g,gi)=>`<p><b>Group ${gi+1}:</b> ${g.map(p=>esc(nm(p))).join(', ')}</p>`+SEG.map((pp,sk)=>`<div class="mline"><span class="mno eyebrow">Holes ${6*sk+1}–${6*sk+6}</span><span><b>${esc(nm(g[pp[0][0]]))}</b> v <b>${esc(nm(g[pp[0][1]]))}</b></span><span class="v">·</span><span class="b"><b>${esc(nm(g[pp[1][0]]))}</b> v <b>${esc(nm(g[pp[1][1]]))}</b></span></div>`).join('')).join('');
-  if(f.need==='duos')return `<p>${s.duos.map((d,i)=>`<b>Duo ${i+1}:</b> ${nms(d)}`).join('<br>')}</p><p class="small muted">Duos are ranked by combined points so far: 1st v 2nd in Group 1, 3rd v 4th in Group 2.</p>`+s.matches.map((m,i)=>`<div class="mline"><span class="mno eyebrow">Group ${i+1}</span><span style="color:${SIDE.A}"><b>${nms(m.a.flatMap(uPlayers))}</b></span><span class="v">v</span><span class="b" style="color:${SIDE.B}"><b>${nms(m.b.flatMap(uPlayers))}</b></span></div>`).join('');
-  return s.matches.map((m,i)=>`<div class="mline"><span class="mno eyebrow">Match ${i+1} · G${m.g+1}</span><span style="color:${SIDE.A}"><b>${esc(nm(m.a[0]))}</b></span><span class="v">v</span><span class="b" style="color:${SIDE.B}"><b>${esc(nm(m.b[0]))}</b></span></div>`).join('');
+  if(!s.done){const nx=draftNext(r),sd=isTeam(r)?seeds(firstTeamDay()):seeds(r);
+    return `<p class="muted">Not set yet.${nx?` On the clock: <b>${esc(nm(nx.c))}</b>${nx.teamDraft?' (Team Cup draft)':''}.`:''}</p><p class="small muted">Current seeds${r===1?' (by Handicap Index, since no points are on the board yet)':''}: ${sd.map((p,i)=>`${i+1}. ${esc(nm(p))}`).join(' · ')}</p>`;}
+  if(f.legs==='rr')return s.groups.map((g,gi)=>`<p><b>Group ${gi+1}:</b> ${g.map(p=>esc(nm(p))).join(', ')}</p>`+SEG.map((pp,sk)=>`<div class="mline"><span class="mno eyebrow">Holes ${6*sk+1}–${6*sk+6}</span><span><b>${esc(nm(g[pp[0][0]]))}</b> v <b>${esc(nm(g[pp[0][1]]))}</b></span><span class="v">·</span><span class="b"><b>${esc(nm(g[pp[1][0]]))}</b> v <b>${esc(nm(g[pp[1][1]]))}</b></span></div>`).join('')).join('');
+  return s.matches.map((m,i)=>`<div class="mline"><span class="mno eyebrow">${f.need==='duos'?'Group '+(m.g+1):'Match '+(i+1)+' · G'+(m.g+1)}</span><span style="color:${SIDE.A}"><b>${nms(m.a)}</b>${isTeam(r)?` <span class="small">(${esc(teamName('A'))})</span>`:''}</span><span class="v">v</span><span class="b" style="color:${SIDE.B}"><b>${nms(m.b)}</b>${isTeam(r)?` <span class="small">(${esc(teamName('B'))})</span>`:''}</span></div>`).join('');
+}
+function mixGrid(){
+  const ids=allIds(),h=history(ND()+1),done=cfg.rounds.map((R,i)=>structure(i+1).done).filter(Boolean).length;
+  return `<div class="scroll"><table class="stbtab"><thead><tr><th></th>${ids.map(p=>`<th>${esc(nm(p).split(' ').map(w=>w[0]).join(''))}</th>`).join('')}</tr></thead><tbody>${ids.map(a=>`<tr><th style="text-align:left">${esc(nm(a))}</th>${ids.map(b=>a===b?'<td class="lite">—</td>':`<td>${h.g[pairKey(a,b)]||'<span class="lite">0</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Days played in the same group, from the ${done} day${done===1?'':'s'} set so far. The app picks groups and pairs to fill the zeros first.</p>`;
 }
 function weekBook(){
-  const n=ND(),mx=sum(cfg.rounds.map((R,i)=>maxDay(i+1))),pd=partnerDay(),used=[...new Set(cfg.rounds.map(R=>course(R).name))],dks=[...new Set(cfg.rounds.map((R,i)=>DK(i+1)))];
+  const n=ND(),mx=sum(cfg.rounds.map((R,i)=>maxDay(i+1))),used=[...new Set(cfg.rounds.map(R=>course(R).name))],dks=[...new Set(cfg.rounds.map((R,i)=>DK(i+1)))],td=teamDays(),games=[...new Set(cfg.rounds.map((R,i)=>F(i+1).score))];
   let h=`<div class="board rb"><span class="eyebrow">Official rulebook</span><h2>1. The Tournament</h2>
   <p class="lead">${cfg.players.length} players · ${n} days · ${n*18} holes · two titles.</p>
-  <ul><li><b>The Individual Championship${amt('champ')}</b>: one champion, decided by JT40 points earned across all ${n} days. You play for yourself every day, even when you have a partner.</li>
-  ${pd?`<li><b>The Partner Championship${amt('partner')}</b>: won by the ${esc(dayLabel(pd))} duo with the best combined net Stableford.</li>`:''}</ul>
-  <p>The engine of the week is <b>the draft</b>. Every evening the standings go up, and the next day’s teams or matchups are drafted from them, out loud, in front of the field. Nobody plays with the same partner or in the same group all week, and the bottom of the standings usually gets first choice.</p></div>`;
-  h+=`<div class="board rb"><h2>2. Scoring: JT40 points</h2><p>Every match is played for points on every hole, plus three bets. On most days the bets are the front nine, the back nine and the overall 18. On Sixes days they are holes 1–6, 7–12 and 13–18. The bets give everyone a fresh start partway through the round, so your day is never dead.</p>
-  <div class="scroll"><table><thead><tr><th>Every match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Each hole you win (halved holes = 0)</td><td class="r">1</td></tr><tr><td>Win a bet (front nine, back nine, overall, or a six)</td><td class="r">+2</td></tr><tr><td>Halve a bet</td><td class="r">+1 each</td></tr><tr><td><b>Maximum per day</b></td><td class="r"><b>24</b></td></tr></tbody></table></div>
-  ${cfg.rounds.some((R,i)=>F(i+1).legs==='eleven')?`<p><b>11s days</b> score differently, because everyone keeps different holes: 1 point for each kept hole at net par or better, plus 13 for winning the match or 6½ each for a halve. Still a maximum of 24.</p>`:''}
-  <p class="small muted">Team days: a hole point goes to the counting ball (whoever posted the side’s best net score; both partners if tied). In one-ball games, both partners take the point. Bet bonuses go to everyone on the side. Every day is worth the same: ${n} days × 24 = ${mx} points available.</p></div>`;
-  h+=`<div class="board rb"><h2>3. The Week</h2><div class="scroll"><table><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Draft</th><th>Titles on the line</th></tr></thead><tbody>
-  ${cfg.rounds.map((R,i)=>`<tr><td><b>${esc(dayLabel(i+1))}</b>${R.when?`<br><span class="muted small">${esc(R.when)}</span>`:''}</td><td><a href="#rules" data-act="rb" data-v="${i+1}">${esc(R.name)}</a></td><td>${esc(course(R).name)}</td><td>${esc(F(i+1).label)}</td><td>${esc(DRAFTS[DK(i+1)].label)}</td><td>Individual points${i+1===pd?' · Partner Championship':F(i+1).need==='duos'?' · Duo of the Day':''} · daily prizes</td></tr>`).join('')}
-  </tbody></table></div></div>`;
-  h+=`<div class="board rb"><h2>4. The Drafts</h2><p>Each evening the Individual Championship board is posted, and players are seeded 1–${cfg.players.length} by points (ties: Shadow Stableford). Before ${esc(dayLabel(1))}, with no points on the board, seeds go by Handicap Index, lowest first. The draft for each day uses those seeds:</p>
+  <ul><li><b>The Individual Championship${amt('champ')}</b>: one champion, decided by points earned across all ${n} days. You play for yourself every day, even when you have a partner.</li>
+  ${td.length?`<li><b>The Team Cup${amt('team')}</b>: two drafted teams of four, playing ${td.map(dayLabel).map(esc).join(' and ')}. Team points are counted separately from individual points.</li>`:''}</ul>
+  <p>Partners and groups change every day. The leaders get to pick, and groups are set so that by the end of the week everyone has played with everyone.</p></div>`;
+  h+=`<div class="board rb"><h2>2. The Week</h2><div class="scroll"><table><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Partners and groups</th><th class="r">Max pts</th></tr></thead><tbody>
+  ${cfg.rounds.map((R,i)=>`<tr><td><b>${esc(dayLabel(i+1))}</b>${R.when?`<br><span class="muted small">${esc(R.when)}</span>`:''}</td><td><a href="#rules" data-act="rb" data-v="${i+1}">${esc(R.name)}</a>${isTeam(i+1)?' <span class="tag" style="background:var(--green)">Team Cup</span>':''}</td><td>${esc(course(R).name)}</td><td>${esc(F(i+1).label)}</td><td>${esc(DRAFTS[DK(i+1)].label)}</td><td class="r">${maxDay(i+1)}</td></tr>`).join('')}
+  <tr><td colspan="5"><b>Week</b></td><td class="r"><b>${mx}</b></td></tr></tbody></table></div></div>`;
+  h+=`<div class="board rb"><h2>3. Scoring</h2><p>Each game has its own points table. Partners always earn the same points as their side.</p>${games.map(g=>{const r=cfg.rounds.findIndex((R,i)=>F(i+1).score===g)+1;return `<h3>${g==='margin'?'Singles Sixes':g==='eleven'?'11s':'Nassau and Sixes match play'} · ${cfg.rounds.map((R,i)=>F(i+1).score===g?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}</h3>${scoreTable(r)}`;}).join('')}</div>`;
+  h+=`<div class="board rb"><h2>4. Partners, groups and drafts</h2><p>Each evening the Individual Championship board is posted, and players are seeded 1–${cfg.players.length} by points (ties: Shadow Stableford). Before ${esc(dayLabel(1))}, seeds go by Handicap Index, lowest first.</p>
   ${dks.map(k=>`<h3>${esc(DRAFTS[k].label)} · ${cfg.rounds.map((R,i)=>DK(i+1)===k?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}</h3><ul>${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
-  ${duoDays().length?'<p>On team days, duos are ranked by their combined points so far and paired off: 1st v 2nd in Group 1, 3rd v 4th in Group 2. The leaders play the leaders.</p>':''}</div>`;
+  ${td.length?`<h3>The Team Cup draft · before ${esc(dayLabel(td[0]))}</h3><ul><li>The top two in the standings ${td[0]>1?'after '+esc(dayLabel(td[0]-1)):'(by Handicap Index)'} are the captains. First place picks first.</li><li>They snake-draft the other six: 1st, 2nd, 2nd, 1st, 1st, 2nd.</li><li>The same teams play ${td.map(dayLabel).map(esc).join(' and ')}.</li></ul>`:''}
+  <h3>Who has played with whom</h3>${mixGrid()}</div>`;
   h+=`<div class="board rb"><h2>5. Handicaps and scoring basics</h2><ul>
-  <li><b>Full course handicap:</b> every player plays their full course handicap, with strokes on the holes given by the card’s stroke index. Course handicap = Index × Slope ÷ 113 + (Rating − Par).</li>
+  <li><b>Allowance:</b> ${[...new Set(cfg.rounds.map(R=>+R.allow||100))].length===1?`${+R_(1).allow||100}% of course handicap for every match, every day`:'set per day, shown on each day’s page'}. Course handicap = Index × Slope ÷ 113 + (Rating − Par).</li>
   <li><b>One number per hole:</b> each hole you have exactly one net score, and that number counts in whatever match is live. No per-match stroke maths, no arguing on the tee.</li>
-  <li><b>Scramble</b>, if used, plays one ball per side with a side handicap, shown on that day’s page.</li>
-  <li><b>Shadow Stableford:</b> everyone’s net Stableford is tallied on every hole, all week. It never decides a match, but it breaks ties in the standings and draft seeds, and it scores the Partner Championship and Duo of the Day.</li></ul>
+  <li><b>Shadow Stableford:</b> everyone’s net Stableford is tallied on every hole, all week. It never decides a match, but it breaks ties in the standings and for captain spots.</li></ul>
   <div class="scroll"><table><thead><tr><th>Player</th><th class="r">Index</th>${cfg.rounds.map((R,i)=>`<th class="r">${esc(dayShort(i+1))}</th>`).join('')}</tr></thead><tbody>
   ${cfg.players.map(p=>`<tr><td>${esc(p.name)}</td><td class="r">${esc(p.hi)}${+p.hi>hiOf(p.id)?` <span class="muted small">(capped ${hiOf(p.id)})</span>`:''}</td>${cfg.rounds.map(R=>`<td class="r">${PH(p.id,R)}</td>`).join('')}</tr>`).join('')}
-  </tbody></table></div><p class="small muted">Strokes received each day, by course.</p>
+  </tbody></table></div><p class="small muted">Strokes received each day, by course and allowance.</p>
   <h3>Stableford points (net score)</h3><div class="scroll"><table class="stbtab"><thead><tr><th>Double bogey or worse</th><th>Bogey</th><th>Par</th><th>Birdie</th><th>Eagle</th><th>Albatross</th></tr></thead><tbody><tr><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr></tbody></table></div></div>`;
-  h+=`<div class="board rb"><h2>6. The Titles</h2><h3>The Individual Championship${amt('champ')}</h3><p>Most JT40 points over ${n} days (maximum ${mx}) wins. Ties are broken in order by:</p><ol><li>Total Shadow Stableford, all ${n*18} holes.</li><li>${esc(dayLabel(n))} back-nine Stableford (holes 10–18).</li></ol>
-  ${pd?`<h3>The Partner Championship${amt('partner')}</h3><p>A separate title. The ${esc(dayLabel(pd))} duo with the highest combined net Stableford over 18 holes wins it${F(pd).one?' (one ball per side, so the side’s Stableford counts)':''}. Every duo races all the others, not just the one in their group, so no duo is ever out of it. If two duos tie, the duo with the best single net round wins.</p>`:''}
-  <h3>Daily prizes</h3><ul><li>Daily medal${amt('medal')}: best individual net Stableford.</li>${duoDays().filter(r=>r!==pd).length?`<li>Duo of the Day${amt('duo')}: best duo on the other team days — combined JT40 points on Silent Partner days, combined net Stableford otherwise (${duoDays().filter(r=>r!==pd).map(dayLabel).map(esc).join(', ')}).</li>`:''}<li>Skins${amt('skins')}${cfg.skinsCarry?', with carry-overs':''}.</li><li>Closest to the pin${amt('ctp')} and long drive${amt('ld')}.</li></ul></div>`;
+  const anyCtp=cfg.rounds.some(R=>R.ctp),anyLd=cfg.rounds.some(R=>R.ld);
+  h+=`<div class="board rb"><h2>6. The Titles</h2><h3>The Individual Championship${amt('champ')}</h3><p>Most points over ${n} days (maximum ${mx}) wins. Ties are broken in order by:</p><ol><li>Total Shadow Stableford, all ${n*18} holes.</li><li>${esc(dayLabel(n))} back-nine Stableford (holes 10–18).</li></ol>
+  ${td.length?`<h3>The Team Cup${amt('team')}</h3><p>Every match on ${td.map(dayLabel).map(esc).join(' and ')} adds the side’s points to its team’s total, once per side. Most team points wins the Cup. If it’s level, the team with more combined Shadow Stableford on those days wins.</p>`:''}
+  <h3>Daily prizes</h3><ul><li>Daily medal${amt('medal')}: best individual net Stableford.</li><li>Skins${amt('skins')}${cfg.skinsCarry?', with carry-overs':''}.</li>${anyCtp?`<li>Closest to the pin${amt('ctp')} on ${cfg.rounds.map((R,i)=>R.ctp?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}.</li>`:''}${anyLd?`<li>Long drive${amt('ld')} on ${cfg.rounds.map((R,i)=>R.ld?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}.</li>`:''}</ul></div>`;
   h+=`<div class="board rb"><h2>7. Handicap policy</h2><ul><li><b>Declare before you arrive:</b> every player submits a handicap to the commissioner at least one week out. Use your official index if you have one; otherwise an honest self-assessment.</li>
   <li><b>The cap:</b> handicaps are capped at ${esc(cfg.hcpCap||'—')} for tournament purposes.</li><li><b>Commissioner adjustment:</b> the commissioner can adjust any declared handicap before ${esc(dayLabel(1))}.</li>
   <li><b>Sandbagger clause:</b> beat your handicap by ${esc(cfg.sandbag||7)} or more strokes (net ${esc(-(cfg.sandbag||7))} or better) in any round and you buy a round of drinks for the whole group. The app flags it on the Prizes tab.</li></ul></div>`;
@@ -567,29 +620,24 @@ function weekBook(){
   return h;
 }
 function dayBook(r){
-  const R=R_(r),f=F(r),k=DK(r),c=course(R),sh=sideHoles(r),pd=r===partnerDay(),legs=f.legs==='rr'?LEGS.sixes:LEGS[f.legs];
-  let h=`<div class="board rb day"><span class="eyebrow">${esc(dayLabel(r))} · Day ${r} of ${ND()}${R.when?' · '+esc(R.when):''}</span><h2>${esc(R.name)}</h2>
-  <div class="facts"><div><span class="eyebrow">Course</span>${esc(c.name)} · ${esc(c.tee)}</div><div><span class="eyebrow">Game</span>${esc(f.label)}${f.sub?` <span class="muted">(${esc(f.sub)})</span>`:''}</div><div><span class="eyebrow">Draft</span>${esc(DRAFTS[k].label)}</div><div><span class="eyebrow">On the line</span>Up to ${maxDay(r)} points${pd?' · Partner Championship':f.need==='duos'?' · Duo of the Day':''}</div></div>
+  const R=R_(r),f=F(r),k=DK(r),c=course(R),sh=sideHoles(r);
+  let h=`<div class="board rb day"><span class="eyebrow">${esc(dayLabel(r))} · Day ${r} of ${ND()}${R.when?' · '+esc(R.when):''}${isTeam(r)?' · Team Cup day':''}</span><h2>${esc(R.name)}</h2>
+  <div class="facts"><div><span class="eyebrow">Course</span>${esc(c.name)} · ${esc(c.tee)}</div><div><span class="eyebrow">Game</span>${esc(f.label)}${f.sub?` <span class="muted">(${esc(f.sub)})</span>`:''}</div><div><span class="eyebrow">Partners and groups</span>${esc(DRAFTS[k].label)}</div><div><span class="eyebrow">On the line</span>Up to ${maxDay(r)} points${isTeam(r)?' · Team Cup points':''}</div></div>
   ${c.tbd?'<p class="warnt">This course still has a placeholder scorecard. Add the real par, stroke index, rating and slope in Setup.</p>':''}
   <p class="lead">${esc(f.short)}</p>
-  <h3>The draft: ${esc(DRAFTS[k].label)}</h3><ol>${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-  <h3>${structure(r).done?'Today’s matches':'Draft results'}</h3>${draftResult(r)}
+  ${isTeam(r)?`<h3>The Team Cup</h3><p>${teams()?`<b style="color:${SIDE.A}">${esc(teamName('A'))}:</b> ${teams().A.map(p=>esc(nm(p))).join(', ')}<br><b style="color:${SIDE.B}">${esc(teamName('B'))}:</b> ${teams().B.map(p=>esc(nm(p))).join(', ')}`:'Teams are drafted before the first Team Cup day.'}</p><p class="small muted">Every match today adds the side’s points to its team total, once per side, on top of the individual points each player earns.</p>`:''}
+  <h3>Partners and groups: ${esc(DRAFTS[k].label)}</h3><ol>${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  <h3>${structure(r).done?'Today’s matches':'Matchups'}</h3>${draftResult(r)}
   <h3>How to play</h3><ol>${f.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-  <h3>Today’s points</h3><div class="scroll"><table><thead><tr><th>${f.legs==='rr'?'Each six-hole match':'Each match'}</th><th class="r">Points</th></tr></thead><tbody>
-  ${f.legs==='eleven'?`<tr><td>Each kept hole at net par or better</td><td class="r">1</td></tr><tr><td>Win the match (lower total${f.need==='duos'?', partners combined':''})</td><td class="r">+13${f.need==='duos'?' each':''}</td></tr><tr><td>Halve the match</td><td class="r">+6½ each</td></tr><tr><td><b>Maximum today</b></td><td class="r"><b>24</b></td></tr></tbody></table></div>`:`
-  <tr><td>Each hole you win${f.need==='duos'&&!f.one?' (to the counting ball)':''}</td><td class="r">1</td></tr>
-  ${f.legs==='rr'?'<tr><td>Win the six (more holes won)</td><td class="r">+2</td></tr><tr><td>Halve the six</td><td class="r">+1 each</td></tr>':`<tr><td>Win a bet: ${legs.map(l=>esc(l[0])).join(', ')}</td><td class="r">+2${f.need==='duos'?' each':''}</td></tr><tr><td>Halve a bet</td><td class="r">+1 each</td></tr>`}
-  <tr><td><b>Maximum today</b></td><td class="r"><b>${maxDay(r)}</b></td></tr></tbody></table></div>`}
-  <h3>Handicaps</h3><p>${esc(hcpText(r))}</p>`;
-  const units=structure(r).done?roundUnits(r):allIds();
-  h+=`<div class="scroll"><table><thead><tr><th>${f.one?'Side':'Player'}</th><th class="r">Strokes today</th><th>Holes you get a stroke</th></tr></thead><tbody>
-  ${units.map(u=>`<tr><td>${esc(uName(u))}</td><td class="r"><b>${unitPH(r,u)}</b></td><td class="wrap small">${strokeHoles(r,u).join(', ')||'—'}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Today’s points</h3>${scoreTable(r)}
+  <h3>Handicaps</h3><p>${esc(hcpText(r))}</p>
+  <div class="scroll"><table><thead><tr><th>Player</th><th class="r">Strokes today</th><th>Holes you get a stroke</th></tr></thead><tbody>
+  ${allIds().map(p=>`<tr><td>${esc(nm(p))}</td><td class="r"><b>${PH(p,R)}</b></td><td class="wrap small">${strokeHoles(r,p).join(', ')||'—'}</td></tr>`).join('')}</tbody></table></div>
   <h3>Today’s prizes</h3><ul>
-  ${pd?`<li><b>Partner Championship${amt('partner')}:</b> highest combined net Stableford of any duo, all 18 holes. Tie: the duo with the best single net round.</li>`:f.split?`<li><b>Duo of the Day${amt('duo')}:</b> most combined JT40 points of any silent-partner duo. Tie: combined net Stableford.</li>`:f.need==='duos'?`<li><b>Duo of the Day${amt('duo')}:</b> highest combined net Stableford of any duo.</li>`:''}
-  <li><b>Daily medal${amt('medal')}:</b> best individual net Stableford${f.one?' (partners share the side’s score)':''}. Ties share.</li>
+  <li><b>Daily medal${amt('medal')}:</b> best individual net Stableford. Ties share.</li>
   <li><b>Skins${amt('skins')}:</b> lowest net score on a hole, alone, wins the skin.${cfg.skinsCarry?' Tied holes carry over.':''}</li>
-  <li><b>Closest to the pin${amt('ctp')}:</b> hole ${esc(sh.ctp)}.</li><li><b>Long drive${amt('ld')}:</b> hole ${esc(sh.ld)}, must finish in the fairway.</li></ul>
-  <h3>Keeping score</h3><p>One scorer per group enters gross scores on the Scores tab, hole by hole${f.one?', one score per side':''}. The app applies strokes, awards points and updates the boards for everyone.</p></div>`;
+  ${sh.ctp?`<li><b>Closest to the pin${amt('ctp')}:</b> hole ${esc(sh.ctp)}.</li>`:''}${sh.ld?`<li><b>Long drive${amt('ld')}:</b> hole ${esc(sh.ld)}, must finish in the fairway.</li>`:''}</ul>
+  <h3>Keeping score</h3><p>One scorer per group enters gross scores on the Scores tab, hole by hole.${f.legs==='eleven'?' After each hole, the scorer taps Keep or Pass for each side before anyone tees off on the next.':''} The app applies strokes, awards points and updates the boards for everyone.</p></div>`;
   return h;
 }
 function vRules(){
@@ -600,104 +648,111 @@ function vRules(){
 }
 
 /* ----- draft ----- */
+function pickBoard(r,nx,lock){
+  const st=nx.teamDraft?standings(firstTeamDay()):isTeam(r)?null:standings(r);
+  const h=history(r),fresh=p=>!h.g[pairKey(nx.c,p)];
+  const label=p=>(st?`Seed ${st.findIndex(x=>x.p===p)+1} · idx ${esc(P(p).hi)}`:`idx ${esc(P(p).hi)}`)+(r>1&&fresh(p)?' · <b style="color:var(--head)">new to you</b>':'');
+  return `<div class="clock">On the clock: ${esc(nm(nx.c))}${nx.team?` (${esc(teamName(nx.team))})`:''} · ${esc(nx.verb)} · pick ${nx.n} of ${nx.of}</div>
+  <div class="pool"><div class="cards">${nx.avail.map(p=>`<button class="pcard" data-act="dpick" data-c="${esc(nx.c)}" data-p="${esc(p)}" ${lock?'disabled':''}><b>${esc(nm(p))}</b><span class="muted">${label(p)}</span></button>`).join('')}</div></div>`;
+}
 function vDraft(){
-  const r=ui.dr||+cfg.current||1,R=R_(r),k=DK(r),s=structure(r),nx=draftNext(r),st=standings(r),dr=draftOf(r),picks=dr.picks||[],lock=started(r);
+  const r=ui.dr||+cfg.current||1,R=R_(r),k=DK(r),s=structure(r),nx=draftNext(r),lock=started(r),dr=draftOf(r),picks=dr.picks||[],T=teams();
   const prevOpen=[...Array(r-1).keys()].map(i=>i+1).filter(d=>!dayDone(d));
-  let h=dayChips(r,'drday')+`<div class="board"><div class="row sp"><div><span class="eyebrow">${esc(dayLabel(r))} · ${esc(R.name)}</span><h2>${esc(DRAFTS[k].label)}</h2></div><div class="row">
-  <button class="btn" data-act="dundo" ${picks.length&&!lock?'':'disabled'}>Undo pick</button><button class="btn" data-act="dauto" ${nx&&!lock?'':'disabled'}>Auto-finish</button><button class="btn warn" data-act="dreset" ${picks.length&&!lock?'':'disabled'}>${ui.confirm==='dreset'?'Tap again to reset':'Reset'}</button></div></div>
-  <ol class="small" style="margin-top:0">${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-  ${prevOpen.length?`<p class="warnt">Seeds are still live: ${prevOpen.map(dayLabel).map(esc).join(', ')} ${prevOpen.length>1?'are':'is'} not finished.</p>`:''}${lock?'<p class="muted small">Scoring has started for this day, so the draft is locked.</p>':''}</div>`;
-  h+=`<div class="fgrid" style="align-items:start"><div class="board"><h3 style="margin-top:0">Seeds${r===1?' · by Handicap Index':''}</h3>${st.map((x,i)=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span><b class="num" style="font-size:1.25em">${i+1}</b> ${esc(nm(x.p))}</span><span class="num muted">${r===1?'idx '+esc(P(x.p).hi):x.pts+' pts'}</span></div>`).join('')}</div><div class="board" style="grid-column:span 2">`;
-  if(nx){h+=`<div class="clock">On the clock: ${esc(nm(nx.c))} · pick ${nx.n} of ${nx.of}${k==='challenge'?' · name your opponent':k==='groups'?' · add to your group':' · choose your partner'}</div>
-    <div class="pool"><div class="cards">${nx.avail.map(p=>`<button class="pcard" data-act="dpick" data-c="${esc(nx.c)}" data-p="${esc(p)}" ${lock?'disabled':''}><b>${esc(nm(p))}</b><span class="muted">Seed ${st.findIndex(x=>x.p===p)+1} · idx ${esc(P(p).hi)}</span></button>`).join('')}</div></div>`;}
-  else h+=`<div class="clock">The draft is done. ${esc(dayLabel(r))} is set.</div>`;
-  h+=`<h3>Picks so far</h3>${picks.length?`<ol>${picks.map(x=>`<li><b>${esc(nm(x.c))}</b> ${k==='challenge'?'calls out':k==='groups'?'drafts':'picks'} <b>${esc(nm(x.p))}</b></li>`).join('')}</ol>`:'<p class="muted">None yet.</p>'}`;
+  const st=isTeam(r)?standings(firstTeamDay()):standings(r);
+  let h=dayChips(r,'drday')+`<div class="board"><div class="row sp"><div><span class="eyebrow">${esc(dayLabel(r))} · ${esc(R.name)}${isTeam(r)?' · Team Cup day':''}</span><h2>${nx&&nx.teamDraft?'Team Cup Draft':esc(DRAFTS[k].label)}</h2></div><div class="row">
+  <button class="btn" data-act="dundo" ${(nx&&nx.teamDraft?(draft.teams?.picks||[]).length:picks.length)&&!lock?'':'disabled'}>Undo pick</button><button class="btn" data-act="dauto" ${nx&&!lock?'':'disabled'}>Auto-finish</button><button class="btn warn" data-act="dreset" ${(picks.length||(dr.A&&!nx))&&!lock?'':'disabled'}>${ui.confirm==='dreset'?'Tap again to reset':'Reset'}</button></div></div>
+  <ol class="small" style="margin-top:0">${(nx&&nx.teamDraft?['The top two in the standings are captains. First place picks first.','They snake-draft the other six: 1st, 2nd, 2nd, 1st, 1st, 2nd.',`The same teams play ${teamDays().map(dayLabel).join(' and ')}.`]:DRAFTS[k].rules).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  ${prevOpen.length?`<p class="warnt">Seeds are still live: ${prevOpen.map(dayLabel).map(esc).join(', ')} ${prevOpen.length>1?'are':'is'} not finished.</p>`:''}${lock?'<p class="muted small">Scoring has started for this day, so picks and pairings are locked.</p>':''}</div>`;
+  h+=`<div class="fgrid" style="align-items:start"><div class="board"><h3 style="margin-top:0">${isTeam(r)&&T?'Teams':'Seeds'}${r===1&&!isTeam(r)?' · by Handicap Index':''}</h3>${isTeam(r)&&T?['A','B'].map(t=>`<p><b style="color:${SIDE[t]}">${esc(teamName(t))}</b><br>${T[t].map(p=>esc(nm(p))).join('<br>')}</p>`).join(''):st.map((x,i)=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span><b class="num" style="font-size:1.25em">${i+1}</b> ${esc(nm(x.p))}</span><span class="num muted">${r===1?'idx '+esc(P(x.p).hi):pts(x.pts)+' pts'}</span></div>`).join('')}</div><div class="board" style="grid-column:span 2">`;
+  if(nx)h+=pickBoard(r,nx,lock);
+  else if(k==='teamPairs'){const o=teamPairOrder(r);
+    h+=`<div class="clock">Pairs set. Captains can tap two names on the same team to swap them.</div><div class="fgrid">${['A','B'].map(t=>`<div><h3 style="color:${SIDE[t]}">${esc(teamName(t))}</h3>${o[t].map((p,i)=>`<button class="btn" style="width:100%;margin-bottom:.4em;justify-content:space-between;display:flex;${ui.swap&&ui.swap.t===t&&ui.swap.i===i&&ui.swap.r===r?'outline:3px solid var(--flag)':''}" data-act="swap" data-t="${t}" data-i="${i}" ${lock?'disabled':''}><span class="muted small">Group ${i<2?1:2}</span><span>${esc(nm(p))}</span></button>`).join('')}</div>`).join('')}</div>`;}
+  else h+=`<div class="clock">${DRAFTS[k].auto?'Set automatically from the standings and who has played together.':'The picks are done.'} ${esc(dayLabel(r))} is set.</div>`;
+  if(picks.length)h+=`<h3>Picks so far</h3><ol>${picks.map((x,i)=>k==='teamSnake'?`<li>${esc(teamName(SNAKE[i][0]))} ${SNAKE[i][2]==='send'?'sends out':'answers with'} <b>${esc(nm(x.p))}</b> · Match ${SNAKE[i][1]+1}</li>`:`<li><b>${esc(nm(x.c))}</b> → <b>${esc(nm(x.p))}</b></li>`).join('')}</ol>`;
   if(s.done)h+=`<h3>Matchups</h3>${draftResult(r)}<div class="row" style="margin-top:.8em">${s.groups.map((g,i)=>`<a class="btn" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score Group ${i+1}</a>`).join('')}</div>`;
   return h+`</div></div>`;
 }
 
 function vRounds(){
-  const r=ui.r||+cfg.current||1,R=R_(r),f=F(r),c=course(R);
+  const r=ui.r||+cfg.current||1,R=R_(r),f=F(r),c=course(R),s=structure(r),dp=dayPts(r);
   let h=dayChips(r,'rnd')+`<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><span class="muted">${esc(dayLabel(r))} · ${esc(c.name)} · ${esc(c.tee)}${R.when?' · '+esc(R.when):''}</span></div>
   <p style="margin-top:0">${esc(f.short)} <a href="#rules" data-act="rbgo" data-v="${r}">Full rules for this day</a></p>${c.tbd?'<p class="warnt">Placeholder scorecard. Add the real par, stroke index, rating and slope in Setup.</p>':''}</div>`;
+  if(isTeam(r))h+=cupBoard();
   h+=`<div class="board"><h2>Matches</h2>${matchesPanel(r)}</div>`;
-  if(f.need==='duos')h+=duoPanel(r);
-  const s=structure(r),dp=dayPts(r);
-  if(s.done)h+=`<div class="board"><h2>Groups</h2><div class="fgrid">${s.groups.map((g,i)=>`<div><h3>Group ${i+1}</h3>${groupUnits(r,g).map(u=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span>${esc(uName(u))}</span><span class="muted small">gets ${unitPH(r,u)} · ${uPlayers(u).map(p=>dp[p]).join('/')} pts</span></div>`).join('')}<a class="btn" style="margin-top:.6em" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score this group</a></div>`).join('')}</div></div>`;
+  if(s.done)h+=`<div class="board"><h2>Groups</h2><div class="fgrid">${s.groups.map((g,i)=>`<div><h3>Group ${i+1}</h3>${g.map(p=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span>${teamOf(p)&&isTeam(r)?`<span class="dot" style="background:${SIDE[teamOf(p)]}"></span>`:''}${esc(nm(p))}</span><span class="muted small">gets ${PH(p,R)} · ${pts(dp[p])} pts</span></div>`).join('')}<a class="btn" style="margin-top:.6em" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score this group</a></div>`).join('')}</div></div>`;
   return h;
+}
+function keepRow(r,ps,h){
+  const e=elevenState(r,ps),v=e.st[h],forced=v==='fkeep'||v==='fpass',k=v==='keep'||v==='fkeep',pa=v==='pass'||v==='fpass';
+  return `<div class="kp"><b class="small">${esc(names(ps))}</b><span class="small muted">Kept ${e.kept}/11 · passed ${e.passed}/7 · ${toPar(e.toPar)}</span>${forced?`<span class="tag" style="background:var(--green)">${k?'Must keep':'Auto pass'}</span>`:`<button class="chip" data-act="keep" data-p="${esc(e.key)}" data-v="1" aria-pressed="${k}">Keep</button><button class="chip" data-act="keep" data-p="${esc(e.key)}" data-v="0" aria-pressed="${pa}">Pass</button>`}</div>`;
 }
 function vScore(){
-  const r=ui.r||+cfg.current||1,c=course(R_(r)),s=structure(r),f=F(r);
+  const r=ui.r||+cfg.current||1,R=R_(r),c=course(R),s=structure(r),f=F(r);
   let h=dayChips(r,'rnd');
-  if(!s.done)return h+`<div class="board"><p>The ${esc(DRAFTS[DK(r)].label)} for ${esc(dayLabel(r))} isn’t finished.</p><a class="btn pri" href="#draft" data-act="drgo" data-r="${r}">Go to the draft</a></div>`;
-  const gs=s.groups,g=Math.min(ui.g,gs.length-1),grp=gs[g],hl=ui.hole,units=groupUnits(r,grp);
+  if(!s.done)return h+`<div class="board"><p>${esc(dayLabel(r))}’s matchups aren’t set yet.</p><a class="btn pri" href="#draft" data-act="drgo" data-r="${r}">Go to the draft</a></div>`;
+  const gs=s.groups,g=Math.min(ui.g,gs.length-1),grp=gs[g],hl=ui.hole,gm=s.matches.filter(m=>m.g===g);
   h+=`<div class="chips" role="group" aria-label="Group">${gs.map((x,i)=>`<button class="chip" data-act="grp" data-g="${i}" aria-pressed="${i===g}">Group ${i+1}</button>`).join('')}</div>`;
-  const done=hh=>units.every(u=>G(r,u,hh)!=null);
-  const live=s.matches.filter(m=>m.g===g&&hl>=m.from&&hl<m.to);
+  const done=hh=>grp.every(p=>G(r,p,hh)!=null);
+  const live=gm.filter(m=>hl>=m.from&&hl<m.to);
   h+=`<div class="board"><div class="holes">${c.par.map((_,i)=>`<button data-act="hole" data-h="${i}" class="${done(i)?'done':''}" aria-pressed="${i===hl}">${i+1}</button>`).join('')}</div>
   <div class="hhead"><button class="btn" data-act="hole" data-h="${Math.max(0,hl-1)}" aria-label="Previous hole">‹</button><div style="text-align:center"><div class="cond">Hole ${hl+1}</div><div class="muted">Par ${esc(c.par[hl])} · Stroke index ${esc(c.si[hl])}</div>${f.legs==='rr'?`<div class="small">${live.map(m=>esc(nm(m.a[0]))+' v '+esc(nm(m.b[0]))).join(' · ')}</div>`:''}</div><button class="btn" data-act="hole" data-h="${Math.min(17,hl+1)}" aria-label="Next hole">›</button></div>
-  ${units.map(u=>{const st=stOn(unitPH(r,u),c.si[hl]),v=G(r,u,hl);return `<div class="prow"><div class="nm">${esc(uName(u))}${st?` <span class="strk">${'•'.repeat(Math.max(0,Math.min(st,3)))}${st<0?'+'+(-st):''}</span>`:''}<div class="small muted">${v!=null?`net ${v-st}`:'&nbsp;'}</div></div>
-    <button class="pm" data-act="sc" data-p="${esc(u)}" data-d="-1" aria-label="${esc(uName(u))} minus one">−</button>
-    <button class="gv" data-act="sc" data-p="${esc(u)}" data-d="0" aria-label="${esc(uName(u))} score">${v??'<span class="muted" style="font-size:.5em">tap</span>'}</button>
-    <button class="pm" data-act="sc" data-p="${esc(u)}" data-d="1" aria-label="${esc(uName(u))} plus one">+</button></div>${f.legs==='eleven'?keepRow(r,u,hl):''}`;}).join('')}
+  ${grp.map(p=>{const st=stOn(PH(p,R),c.si[hl]),v=G(r,p,hl),t=isTeam(r)?teamOf(p):null;return `<div class="prow"><div class="nm" style="border-color:${t?SIDE[t]:'var(--line)'}">${esc(nm(p))}${st?` <span class="strk">${'•'.repeat(Math.max(0,Math.min(st,3)))}${st<0?'+'+(-st):''}</span>`:''}<div class="small muted">${v!=null?`net ${v-st}`:'&nbsp;'}</div></div>
+    <button class="pm" data-act="sc" data-p="${esc(p)}" data-d="-1" aria-label="${esc(nm(p))} minus one">−</button>
+    <button class="gv" data-act="sc" data-p="${esc(p)}" data-d="0" aria-label="${esc(nm(p))} score">${v??'<span class="muted" style="font-size:.5em">tap</span>'}</button>
+    <button class="pm" data-act="sc" data-p="${esc(p)}" data-d="1" aria-label="${esc(nm(p))} plus one">+</button></div>`;}).join('')}
+  ${f.legs==='eleven'?gm.flatMap(m=>[m.a,m.b]).map(ps=>keepRow(r,ps,hl)).join(''):''}
   <div class="row" style="margin-top:.8em"><button class="btn" data-act="parall">Par for empty</button><button class="btn" data-act="clrhole">Clear hole</button><button class="btn pri" style="margin-left:auto" data-act="hole" data-h="${Math.min(17,hl+1)}">Next hole ›</button></div>
-  <p class="small muted" style="margin-bottom:0">Gross scores only${f.one?', one per side':''}. Dots show strokes received on this hole. Tap the number to set par.${f.legs==='eleven'?' After each hole, tap Keep or Pass before anyone tees off on the next.':''}</p></div>`;
-  h+=`<div class="board"><h2>Your group</h2>${f.legs==='rr'?groupCardRR(r,grp,g):`<div class="mgrid">${s.matches.filter(m=>m.g===g).map(m=>matchCard(r,evalMatch(r,m),s.matches.indexOf(m))).join('')}</div>`}</div>`;
+  <p class="small muted" style="margin-bottom:0">Gross scores only. Dots show strokes received on this hole. Tap the number to set par.${f.legs==='eleven'?' After each hole, tap Keep or Pass for each side before anyone tees off on the next.':''}</p></div>`;
+  h+=`<div class="board"><h2>Your group</h2>${f.legs==='rr'?groupCardRR(r,grp,g):`<div class="mgrid">${gm.map(m=>matchCard(r,evalMatch(r,m),s.matches.indexOf(m))).join('')}</div>`}</div>`;
   return h;
 }
-function keepRow(r,u,h){
-  const e=elevenState(r,u),v=e.st[h],forced=v==='fkeep'||v==='fpass',k=v==='keep'||v==='fkeep',ps=v==='pass'||v==='fpass';
-  return `<div class="kp"><span class="small muted">Kept ${e.kept}/11 · passed ${e.passed}/7 · ${toPar(e.toPar)}</span>${forced?`<span class="tag" style="background:var(--green)">${k?'Must keep':'Auto pass'}</span>`:`<button class="chip" data-act="keep" data-p="${esc(u)}" data-v="1" aria-pressed="${k}">Keep</button><button class="chip" data-act="keep" data-p="${esc(u)}" data-v="0" aria-pressed="${ps}">Pass</button>`}</div>`;
-}
 function cardTable(r,gi,blank){
-  const s=structure(r),grp=s.groups[gi],c=course(R_(r)),cols=[...Array(9).keys()],cols2=cols.map(i=>i+9);
-  const el=F(r).legs==='eleven';
-  const cell=(u,h)=>{const st=stOn(unitPH(r,u),c.si[h]),v=blank?null:G(r,u,h),kp=el&&!blank&&['keep','fkeep'].includes(elevenState(r,u).st[h]);return `<td class="${kp?'kept':''}">${v??''}${st>0?`<sup>${'•'.repeat(Math.min(st,2))}</sup>`:st<0?'<sup>+</sup>':''}</td>`;};
-  const sumG=(u,hs)=>blank?'':(hs.every(h=>G(r,u,h)!=null)?sum(hs.map(h=>G(r,u,h))):'');
+  const s=structure(r),grp=s.groups[gi],R=R_(r),c=course(R),cols=[...Array(9).keys()],cols2=cols.map(i=>i+9),el=F(r).legs==='eleven';
+  const sideOf=p=>{const m=s.matches.find(m=>m.a.includes(p)||m.b.includes(p));return m?(m.a.includes(p)?m.a:m.b):[p];};
+  const cell=(p,h)=>{const st=stOn(PH(p,R),c.si[h]),v=blank?null:G(r,p,h),kp=el&&!blank&&['keep','fkeep'].includes(elevenState(r,sideOf(p)).st[h]);return `<td class="${kp?'kept':''}">${v??''}${st>0?`<sup>${'•'.repeat(Math.min(st,2))}</sup>`:st<0?'<sup>+</sup>':''}</td>`;};
+  const sumG=(p,hs)=>blank?'':(hs.every(h=>G(r,p,h)!=null)?sum(hs.map(h=>G(r,p,h))):'');
   let rows=`<tr><th>Hole</th>${cols.map(i=>`<th>${i+1}</th>`).join('')}<th class="tot">Out</th>${cols2.map(i=>`<th>${i+1}</th>`).join('')}<th class="tot">In</th><th class="tot">Tot</th><th class="tot">Net</th><th class="tot">Stbl</th></tr>
   <tr><td>Par</td>${cols.map(i=>`<td>${c.par[i]}</td>`).join('')}<td class="tot">${sum(c.par.slice(0,9))}</td>${cols2.map(i=>`<td>${c.par[i]}</td>`).join('')}<td class="tot">${sum(c.par.slice(9))}</td><td class="tot">${sum(c.par)}</td><td class="tot"></td><td class="tot"></td></tr>
   <tr><td>SI</td>${cols.map(i=>`<td class="muted">${c.si[i]}</td>`).join('')}<td class="tot"></td>${cols2.map(i=>`<td class="muted">${c.si[i]}</td>`).join('')}<td class="tot"></td><td class="tot"></td><td class="tot"></td><td class="tot"></td></tr>`;
-  groupUnits(r,grp).forEach(u=>{const x=unitRound(r,u);rows+=`<tr><td><b>${esc(uName(u))}</b> <span class="muted small">${unitPH(r,u)}</span></td>${cols.map(h=>cell(u,h)).join('')}<td class="tot">${sumG(u,cols)}</td>${cols2.map(h=>cell(u,h)).join('')}<td class="tot">${sumG(u,cols2)}</td><td class="tot">${blank||!x.thru?'':x.gross}</td><td class="tot">${blank||x.thru!==18?'':x.net}</td><td class="tot">${blank||!x.thru?'':x.stb}</td></tr>`;});
-  if(F(r).legs!=='rr')s.matches.filter(m=>m.g===gi).forEach(m=>{const e=evalMatch(r,m),td=x=>`<td style="${x&&x!=='H'&&!blank?'background:'+SIDE[x]:''}">${blank?'':x==='H'?'½':''}</td>`;
-    rows+=`<tr><td>${esc(m.a.map(uName).join(' & '))} v ${esc(m.b.map(uName).join(' & '))}</td>${e.marks.slice(0,9).map(td).join('')}<td class="tot"></td>${e.marks.slice(9).map(td).join('')}<td class="tot"></td><td class="tot" colspan="3"></td></tr>`;});
+  grp.forEach(p=>{const x=playerRound(r,p);rows+=`<tr><td><b>${esc(nm(p))}</b> <span class="muted small">${PH(p,R)}</span></td>${cols.map(h=>cell(p,h)).join('')}<td class="tot">${sumG(p,cols)}</td>${cols2.map(h=>cell(p,h)).join('')}<td class="tot">${sumG(p,cols2)}</td><td class="tot">${blank||!x.thru?'':x.gross}</td><td class="tot">${blank||x.thru!==18?'':x.net}</td><td class="tot">${blank||!x.thru?'':x.stb}</td></tr>`;});
+  if(F(r).legs!=='rr'&&!el)s.matches.filter(m=>m.g===gi).forEach(m=>{const e=evalMatch(r,m),td=x=>`<td style="${x&&x!=='H'&&!blank?'background:'+SIDE[x]:''}">${blank?'':x==='H'?'½':''}</td>`;
+    rows+=`<tr><td>${esc(names(m.a))} v ${esc(names(m.b))}</td>${e.marks.slice(0,9).map(td).join('')}<td class="tot"></td>${e.marks.slice(9).map(td).join('')}<td class="tot"></td><td class="tot" colspan="3"></td></tr>`;});
   return `<div class="scroll"><table class="sc">${rows}</table></div>`;
 }
 function vCards(){
   const r=ui.r||+cfg.current||1,R=R_(r),c=course(R),s=structure(r);
   let h=dayChips(r,'rnd');
-  if(!s.done)return h+`<div class="board"><p class="muted">Scorecards appear once the draft is done.</p></div>`;
-  h+=`<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><div class="row">${dl?`<button class="btn" data-act="exportcards" data-blank="0">Download cards</button><button class="btn" data-act="exportcards" data-blank="1">Download blank cards</button>`:''}</div></div><p class="muted small" style="margin-top:0">${esc(c.name)} · ${esc(c.tee)} · Rating ${esc(c.rating)} / Slope ${esc(c.slope)}. Dots = strokes received. Number after each name = strokes today.</p></div>`;
+  if(!s.done)return h+`<div class="board"><p class="muted">Scorecards appear once the matchups are set.</p></div>`;
+  h+=`<div class="board"><div class="row sp"><h2>${esc(R.name)}</h2><div class="row">${dl?`<button class="btn" data-act="exportcards" data-blank="0">Download cards</button><button class="btn" data-act="exportcards" data-blank="1">Download blank cards</button>`:''}</div></div><p class="muted small" style="margin-top:0">${esc(c.name)} · ${esc(c.tee)} · Rating ${esc(c.rating)} / Slope ${esc(c.slope)} · ${esc(R.allow)}% allowance. Dots = strokes received. Number after each name = strokes today.${F(r).legs==='eleven'?' Shaded cells are kept holes.':''}</p></div>`;
   return h+s.groups.map((g,i)=>`<div class="board"><h3 style="margin-top:0">Group ${i+1}</h3>${cardTable(r,i,false)}</div>`).join('');
 }
 function vPrizes(){
-  const st=standings(),pd=partnerDay(),pb=pd?duoBoard(pd):[],pdone=pb.length&&pb.every(x=>x.thru===18),sb=sandbaggers();
+  const st=standings(),sb=sandbaggers(),T=teams(),t=teamDays().length?teamTotals():null;
   let h=`<div class="board"><h2>The titles</h2><div class="fgrid">
-  <div><h3>Individual Champion${amt('champ')}</h3>${st[0].pts?`<b>${esc(nm(st[0].p))}</b> <span class="muted">${st[0].pts} pts${dayDone(ND())?'':' (leading)'}</span>`:'<span class="muted">No points yet</span>'}</div>
-  ${pd?`<div><h3>Partner Champions${amt('partner')}</h3>${pb.length&&pb[0].thru?`<b>${esc(nm(pb[0].d[0]))} &amp; ${esc(nm(pb[0].d[1]))}</b> <span class="muted">${pb[0].stb} pts${pdone?'':' (leading)'}</span>`:`<span class="muted">Decided ${esc(dayLabel(pd))}</span>`}</div>`:''}
+  <div><h3>Individual Champion${amt('champ')}</h3>${st[0].pts?`<b>${esc(nm(st[0].p))}</b> <span class="muted">${pts(st[0].pts)} pts${dayDone(ND())?'':' (leading)'}</span>`:'<span class="muted">No points yet</span>'}</div>
+  ${t?`<div><h3>Team Cup${amt('team')}</h3>${T?(t.A===t.B?`<span class="muted">Level at ${pts(t.A)}</span>`:`<b style="color:${SIDE[t.A>t.B?'A':'B']}">${esc(teamName(t.A>t.B?'A':'B'))}</b> <span class="muted">${pts(Math.max(t.A,t.B))}–${pts(Math.min(t.A,t.B))}${teamDays().every(dayDone)?'':' (leading)'}</span>`):'<span class="muted">Teams not drafted yet</span>'}</div>`:''}
   <div><h3>Sandbagger watch</h3>${sb.length?sb.map(x=>`<div><b>${esc(nm(x.p))}</b> · ${esc(dayLabel(x.r))} net ${toPar(x.toPar)} · buys a round</div>`).join(''):'<span class="muted">All clear</span>'}</div></div></div>`;
-  h+=cfg.rounds.map((R,i)=>{const r=i+1,sk=skins(r),md=dailyMedal(r),sd=side['r'+r]||{},val=+pz('skins')?.amt&&sk.total?(+pz('skins').amt/sk.total):0,sh=sideHoles(r),db=F(r).need==='duos'&&r!==pd?duoBoard(r):[];
+  h+=cfg.rounds.map((R,i)=>{const r=i+1,sk=skins(r),md=dailyMedal(r),sd=side['r'+r]||{},val=+pz('skins')?.amt&&sk.total?(+pz('skins').amt/sk.total):0,sh=sideHoles(r);
     const sel=k=>`<select data-side="r${r}.${k}" aria-label="${k==='ctp'?'Closest to the pin':'Long drive'} ${esc(dayLabel(r))}"><option value="">—</option>${allIds().map(p=>`<option value="${esc(p)}" ${sd[k]===p?'selected':''}>${esc(nm(p))}</option>`).join('')}</select>`;
     return `<div class="board"><div class="row sp"><h2>${esc(dayLabel(r))} · ${esc(R.name)}</h2><span class="muted">${esc(course(R).name)}</span></div><div class="fgrid">
-    ${db.length?`<div><h3>Duo of the Day${amt('duo')}</h3>${db[0].thru?`<b>${esc(nm(db[0].d[0]))} &amp; ${esc(nm(db[0].d[1]))}</b> <span class="muted">${db[0].stb} pts</span>`:'<span class="muted">Not started</span>'}</div>`:''}
     <div><h3>Daily medal${amt('medal')}</h3>${md?md.who.map(p=>`<b>${esc(nm(p))}</b>`).join(', ')+` <span class="muted">${md.stb} pts</span>`:'<span class="muted">Awarded when cards are in</span>'}</div>
-    <div><h3>Skins${amt('skins')}</h3>${sk.total?Object.entries(sk.won).map(([u,n])=>`<div>${esc(uName(u))}: <b>${n}</b>${val?` <span class="muted">$${(n*val).toFixed(0)}</span>`:''}</div>`).join(''):'<span class="muted">No skins yet</span>'}${sk.carry?`<div class="small muted">${sk.carry} ${sk.res.every(x=>x.u||x.tie)?'unclaimed at the 18th':'carrying'}</div>`:''}</div>
-    <label class="f">Closest to the pin · hole ${esc(sh.ctp)}${sel('ctp')}</label><label class="f">Long drive · hole ${esc(sh.ld)}${sel('ld')}</label></div></div>`;}).join('');
+    <div><h3>Skins${amt('skins')}</h3>${sk.total?Object.entries(sk.won).map(([u,n])=>`<div>${esc(nm(u))}: <b>${n}</b>${val?` <span class="muted">$${(n*val).toFixed(0)}</span>`:''}</div>`).join(''):'<span class="muted">No skins yet</span>'}${sk.carry?`<div class="small muted">${sk.carry} ${sk.res.every(x=>x.u||x.tie)?'unclaimed at the 18th':'carrying'}</div>`:''}</div>
+    ${sh.ctp?`<label class="f">Closest to the pin · hole ${esc(sh.ctp)}${sel('ctp')}</label>`:''}${sh.ld?`<label class="f">Long drive · hole ${esc(sh.ld)}${sel('ld')}</label>`:''}</div></div>`;}).join('');
   return h;
 }
 function vSetup(){
-  const sel=(k,v,opts)=>`<select data-k="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  const sel=(k,v,opts,x='')=>`<select data-k="${k}" ${x}>${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?'selected':''}>${esc(b)}</option>`).join('')}</select>`;
   const inp=(k,v,t='text',x='')=>`<input data-k="${k}" ${t==='num'?'type="number" step="any" data-t="num" inputmode="decimal"':'type="'+t+'"'} value="${esc(v)}" ${x}>`;
   const siBad=c=>{const s=[...c.si].map(Number).sort((a,b)=>a-b);return c.si.length!==18||s.some((v,i)=>v!==i+1);};
   return `<div class="board"><h2>Tournament</h2><div class="fgrid">
   <label class="f">Name${inp('name',cfg.name)}</label><label class="f">Birthday honoree${inp('honoree',cfg.honoree,'text','placeholder="Name"')}</label><label class="f">Venue line${inp('venue',cfg.venue)}</label>
   <label class="f">Today is${sel('current',cfg.current,cfg.rounds.map((R,i)=>[i+1,dayLabel(i+1)+' · '+R.name]))}</label>
-  <label class="f">Partner Championship day${duoDays().length?sel('partnerDay',partnerDay(),duoDays().map(r=>[r,dayLabel(r)])):'<span class="muted">Needs a team day</span>'}</label>
   <label class="f">Handicap cap${inp('hcpCap',cfg.hcpCap,'num')}</label><label class="f">Sandbagger clause (strokes under)${inp('sandbag',cfg.sandbag,'num')}</label>
   <label class="f" style="flex-direction:row;align-items:center;gap:.5em"><input type="checkbox" data-k="skinsCarry" data-t="bool" ${cfg.skinsCarry?'checked':''}> Skins carry over on ties</label></div></div>
   <div class="board"><h2>Players</h2><div class="scroll"><table class="ptable"><thead><tr><th>Name</th><th>Handicap index</th>${cfg.rounds.map((R,i)=>`<th class="r">${esc(dayShort(i+1))}</th>`).join('')}</tr></thead><tbody>
   ${cfg.players.map((p,i)=>`<tr><td>${inp(`players.${i}.name`,p.name)}</td><td style="width:8em">${inp(`players.${i}.hi`,p.hi,'num')}</td>${cfg.rounds.map(R=>`<td class="r">${PH(p.id,R)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Columns show strokes received each day. Use a minus index for plus handicaps.</p></div>
-  <div class="board"><h2>Days, games and drafts</h2><p class="small muted" style="margin-top:0">Change a game or draft and the Rules tab rewrites that day. Changing the game to one that needs a different draft clears that day’s draft.</p><div class="scroll"><table class="ptable"><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Draft</th><th>Allowance %</th><th>Tee time</th><th>CTP hole</th><th>LD hole</th></tr></thead><tbody>
-  ${cfg.rounds.map((R,i)=>`<tr><td>${inp(`rounds.${i}.day`,R.day||'')}</td><td>${inp(`rounds.${i}.name`,R.name)}</td><td>${sel(`rounds.${i}.course`,R.course,cfg.courses.map(c=>[c.id,c.name]))}</td><td>${sel(`rounds.${i}.format`,R.format,FORDER.map(k=>[k,FORMATS[k].label]))}</td><td>${sel(`rounds.${i}.draft`,DK(i+1),Object.keys(DRAFTS).filter(k=>DRAFTS[k].need===F(i+1).need).map(k=>[k,DRAFTS[k].label]))}</td><td style="width:7em">${inp(`rounds.${i}.allow`,R.allow,'num')}</td><td>${inp(`rounds.${i}.when`,R.when,'text','placeholder="8:10"')}</td><td style="width:6em">${inp(`rounds.${i}.ctp`,R.ctp||'','text','placeholder="auto"')}</td><td style="width:6em">${inp(`rounds.${i}.ld`,R.ld||'','text','placeholder="auto"')}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="board"><h2>Days</h2><p class="small muted" style="margin-top:0">Every day can be changed: the game, whether it counts for the Team Cup, and how partners and groups are set. The rulebook rewrites itself. Changing a day after its picks are made clears that day’s picks. CTP and LD are off unless you enter a hole.</p><div class="scroll"><table class="ptable"><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Team Cup</th><th>Partners and groups</th><th>Allowance %</th><th>Tee time</th><th>CTP hole</th><th>LD hole</th></tr></thead><tbody>
+  ${cfg.rounds.map((R,i)=>`<tr><td>${inp(`rounds.${i}.day`,R.day||'')}</td><td>${inp(`rounds.${i}.name`,R.name)}</td><td>${sel(`rounds.${i}.course`,R.course,cfg.courses.map(c=>[c.id,c.name]))}</td><td>${sel(`rounds.${i}.format`,R.format,FORDER.map(k=>[k,FORMATS[k].label]))}</td><td class="c"><input type="checkbox" data-k="rounds.${i}.team" data-t="bool" ${isTeam(i+1)?'checked':''} ${F(i+1).need==='groups'?'disabled title="Singles Sixes can’t be a team game"':''} aria-label="Team Cup day"></td><td>${sel(`rounds.${i}.draft`,DK(i+1),draftsFor(i+1).map(k=>[k,DRAFTS[k].label]))}</td><td style="width:7em">${inp(`rounds.${i}.allow`,R.allow,'num')}</td><td>${inp(`rounds.${i}.when`,R.when,'text','placeholder="8:10"')}</td><td style="width:6em">${inp(`rounds.${i}.ctp`,R.ctp||'','text','placeholder="none"')}</td><td style="width:6em">${inp(`rounds.${i}.ld`,R.ld||'','text','placeholder="none"')}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="board"><h2>Other business</h2><label class="f">House rules, one per line. These print in the rulebook.<textarea data-k="house" data-t="lines" rows="9">${esc((cfg.house||[]).join('\n'))}</textarea></label></div>
   <div class="board"><h2>Courses</h2>${cfg.courses.map((c,i)=>`<h3>${esc(c.name)}${c.tbd?' <span class="warnt">placeholder</span>':''}</h3><div class="fgrid">
    <label class="f">Name${inp(`courses.${i}.name`,c.name)}</label><label class="f">Tees${inp(`courses.${i}.tee`,c.tee)}</label><label class="f">Rating${inp(`courses.${i}.rating`,c.rating,'num')}</label><label class="f">Slope${inp(`courses.${i}.slope`,c.slope,'num')}</label></div>
@@ -710,23 +765,20 @@ function vSetup(){
 }
 function vTV(){
   const cur=+cfg.current||1,s=structure(cur);
-  const panels=s.done?['today','ind',...(F(cur).need==='duos'?['duo']:[]),'prizes']:['draft','ind'];
+  const panels=s.done?['today','ind',...(teams()?['cup']:[]),'prizes']:['draft','ind'];
   const k=panels[ui.tvI%panels.length];let body='';
   if(k==='draft'){ui.dr=cur;body=vDraft();}
   else if(k==='today')body=`<div class="board"><h2>${esc(R_(cur).name)} · ${esc(F(cur).label)}</h2>${matchesPanel(cur)}</div>`;
   else if(k==='ind')body=indBoard();
-  else if(k==='duo')body=duoPanel(cur);
-  else{const sk=skins(cur),md=dailyMedal(cur),sd=side['r'+cur]||{};
-    body=`<div class="board"><h2>${esc(dayLabel(cur))} · prizes</h2><div class="fgrid"><div><h3>Skins</h3>${sk.total?Object.entries(sk.won).map(([u,n])=>`<div class="num" style="font-size:2em">${esc(uName(u))} · ${n}</div>`).join(''):'<p class="muted">None won yet</p>'}${sk.carry?`<p class="muted">${sk.carry} carrying over</p>`:''}</div>
-    <div><h3>Daily medal</h3><div class="num" style="font-size:2em">${md?md.who.map(p=>esc(nm(p))).join(', ')+' · '+md.stb:'—'}</div></div><div><h3>Closest to the pin</h3><div class="num" style="font-size:2em">${esc(sd.ctp?nm(sd.ctp):'—')}</div></div><div><h3>Long drive</h3><div class="num" style="font-size:2em">${esc(sd.ld?nm(sd.ld):'—')}</div></div></div></div>`;}
+  else if(k==='cup')body=cupBoard();
+  else{const sk=skins(cur),md=dailyMedal(cur),sd=side['r'+cur]||{},sh=sideHoles(cur);
+    body=`<div class="board"><h2>${esc(dayLabel(cur))} · prizes</h2><div class="fgrid"><div><h3>Skins</h3>${sk.total?Object.entries(sk.won).map(([u,n])=>`<div class="num" style="font-size:2em">${esc(nm(u))} · ${n}</div>`).join(''):'<p class="muted">None won yet</p>'}${sk.carry?`<p class="muted">${sk.carry} carrying over</p>`:''}</div>
+    <div><h3>Daily medal</h3><div class="num" style="font-size:2em">${md?md.who.map(p=>esc(nm(p))).join(', ')+' · '+md.stb:'—'}</div></div>${sh.ctp?`<div><h3>Closest to the pin</h3><div class="num" style="font-size:2em">${esc(sd.ctp?nm(sd.ctp):'—')}</div></div>`:''}${sh.ld?`<div><h3>Long drive</h3><div class="num" style="font-size:2em">${esc(sd.ld?nm(sd.ld):'—')}</div></div>`:''}</div></div>`;}
   return `<div class="tvtitle"><h2>${esc(cfg.name)}</h2><span class="eyebrow" style="font-size:1.1em">${esc(dayLabel(cur))} · ${esc(R_(cur).name)}</span></div>${body}
   <div class="tvbar"><button class="btn" data-act="tvprev" aria-label="Previous panel">‹</button><button class="btn" data-act="tvpause">${ui.tvPause?'Play':'Pause'}</button><button class="btn" data-act="tvnext" aria-label="Next panel">›</button><button class="btn" data-act="fs">Full screen</button><a class="btn" href="#leaderboard">Exit</a></div>`;
 }
 function welcome(){
-  return `<div class="board"><span class="eyebrow">Welcome</span><h2>Set up the JT40 week</h2><p>This creates the default week: 8 players, Tuesday to Saturday, a draft every day, two Sixes formats and 11s, an Individual Championship and a Partner Championship, on the three Reunion courses. You can change every game, draft and setting in Setup, and the rulebook rewrites itself to match.</p><button class="btn pri" data-act="create">Create tournament</button></div>`;
-}
-function upgrade(){
-  return `<div class="board"><span class="eyebrow">New format</span><h2>Switch to the JT40 week</h2><p>This tournament was set up with an earlier format. Switching moves it to the new daily-draft week. Players, handicaps, courses, the name and prize amounts are kept. Teams, drafts and scores are cleared.</p><button class="btn pri" data-act="upgrade">Switch to the new week</button></div>`;
+  return `<div class="board"><span class="eyebrow">Welcome</span><h2>Set up the JT40 week</h2><p>This creates the default week: 8 players, Tuesday to Saturday, new partners and groups every day, an Individual Championship and a Team Cup, on the three Reunion courses. You can change every day in Setup, and the rulebook rewrites itself to match.</p><button class="btn pri" data-act="create">Create tournament</button></div>`;
 }
 
 /* ---------- render ---------- */
@@ -740,7 +792,6 @@ function render(){
   if(cfg){$('#title').textContent=cfg.name||'Tournament';$('#sub').textContent=(cfg.honoree?'Celebrating '+cfg.honoree+' · ':'')+(cfg.venue||'');document.title=cfg.name||'Tournament';}
   const app=$('#app');
   if(!cfg){app.innerHTML=mode==='loading'?'<div class="board">Loading the board…</div>':welcome();return;}
-  if(cfg.v!==3){app.innerHTML=upgrade();return;}
   const V={leaderboard:vLeader,rules:vRules,draft:vDraft,rounds:vRounds,score:vScore,cards:vCards,prizes:vPrizes,setup:vSetup,tv:vTV}[ui.view]||vLeader;
   try{app.innerHTML=V();}catch(e){app.innerHTML=`<div class="board"><h2>Something in the setup does not add up</h2><p class="muted">${esc(e.message)}</p><a class="btn" href="#setup">Check Setup</a></div>`;console.error(e);}
 }
@@ -749,54 +800,61 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(needRender)render();
 /* ---------- actions ---------- */
 function setPath(o,path,v){const ks=path.split('.');let x=o;for(let i=0;i<ks.length-1;i++)x=x[ks[i]];x[ks.at(-1)]=v;}
 function val(el){const t=el.dataset.t;if(t==='num')return el.value===''?0:+el.value;if(t==='bool')return el.checked;if(t==='list')return el.value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(n=>!isNaN(n));if(t==='lines')return el.value.split('\n').map(x=>x.trim()).filter(Boolean);return el.value;}
-const clearDayDraft=r=>{if(draft.days?.[r])mutDraft(d=>{delete d.days[r];});};
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.dataset.k){const k=el.dataset.k,v=val(el),fm=k.match(/^rounds\.(\d+)\.(format|draft)$/);
-    if(fm){const i=+fm[1],r=i+1;if(started(r)&&!confirm(`Scores are already entered for ${dayLabel(r)}. Change it anyway? The day’s draft will be cleared.`)){render();return;}
-      const oldNeed=F(r).need,oldDk=DK(r);
-      mut(c=>{const R=c.rounds[i];if(fm[2]==='format'){R.format=v;if(FORMATS[v].need!==oldNeed)R.draft=defDraft(FORMATS[v].need);}else R.draft=v;});
-      if((fm[2]==='format'&&FORMATS[v].need!==oldNeed)||(fm[2]==='draft'&&v!==oldDk))clearDayDraft(r);return;}
-    mut(c=>{setPath(c,k,['current','partnerDay'].includes(k)?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
+  if(el.dataset.k){const k=el.dataset.k,v=val(el),fm=k.match(/^rounds\.(\d+)\.(format|draft|team)$/);
+    if(fm){const i=+fm[1],r=i+1;if(started(r)&&!confirm(`Scores are already entered for ${dayLabel(r)}. Change it anyway? The day’s picks will be cleared.`)){render();return;}
+      mut(c=>{c.rounds[i][fm[2]]=v;});
+      if(draft.days?.[r])mutDraft(d=>{delete d.days[r];});
+      if(fm[2]==='team'&&draft.teams&&r<=firstTeamDay())mutDraft(d=>{delete d.teams;});
+      return;}
+    mut(c=>{setPath(c,k,k==='current'?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
   }
   if(el.dataset.side){const [rk,k]=el.dataset.side.split('.');const s=clone(side);s[rk]={...(s[rk]||{}),[k]:el.value};save('t/side',s);render();}
 });
 function confirmStep(k){if(ui.confirm===k){ui.confirm=null;return true;}ui.confirm=k;render();setTimeout(()=>{if(ui.confirm===k){ui.confirm=null;render();}},4000);return false;}
-function setScore(r,u,v){const a=[...(scores[r]?.[u]||Array(18).fill(null))];while(a.length<18)a.push(null);a[ui.hole]=v;save(`scores/r${r}-${u}`,{r,p:u,h:a,k:keeps[r]?.[u]||Array(18).fill(null)});}
-function setKeep(r,u,v){const k=[...(keeps[r]?.[u]||Array(18).fill(null))];while(k.length<18)k.push(null);k[ui.hole]=k[ui.hole]===v?null:v;save(`scores/r${r}-${u}`,{r,p:u,h:scores[r]?.[u]||Array(18).fill(null),k});}
-function addPick(r,c,p){mutDraft(d=>{if(d.days[r]&&d.days[r].type!==DK(r))delete d.days[r];const x=d.days[r]||(d.days[r]={picks:[],type:DK(r)});x.picks=x.picks||[];if(DK(r)==='groups'&&!x.caps)x.caps=seeds(r).slice(0,2);x.picks.push({c,p});});}
+function setScore(r,p,v){const a=[...(scores[r]?.[p]||Array(18).fill(null))];while(a.length<18)a.push(null);a[ui.hole]=v;save(`scores/r${r}-${p}`,{r,p,h:a});}
+function setKeep(r,key,v){const k=[...(keeps[r]?.[key]||Array(18).fill(null))];while(k.length<18)k.push(null);k[ui.hole]=k[ui.hole]===v?null:v;save(`scores/r${r}-K-${key}`,{r,k});}
+function applyPick(d,r,nx,p){
+  if(nx.teamDraft){d.teams=d.teams||{caps:teamCaps(),picks:[]};d.teams.picks.push({c:nx.c,p});return;}
+  if(d.days[r]&&d.days[r].type!==DK(r))delete d.days[r];
+  const x=d.days[r]||(d.days[r]={picks:[],type:DK(r)});x.picks=x.picks||[];if(DK(r)==='groupDraft'&&!x.caps)x.caps=nx.caps;x.picks.push({c:nx.c,p});
+}
 function backupObj(){return {cfg,draft,side,scores,keeps};}
 function cardsHTML(r,blank){
   const css=[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(x=>x.cssText).join('\n')}catch(e){return ''}}).join('\n');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(R_(r).name)} scorecards</title><style>${css}\nbody{background:#fff;color:#000;padding:16px;color-scheme:light}.board{break-inside:avoid;background:#fff}.sc td,.sc th{border:1px solid #999;min-width:2em;height:2.2em}@page{size:landscape;margin:10mm}</style></head><body>
   ${structure(r).groups.map((g,i)=>`<div class="board"><h2>${esc(cfg.name)} · ${esc(dayLabel(r))} · Group ${i+1}</h2><p>${esc(course(R_(r)).name)} · ${esc(course(R_(r)).tee)} · ${esc(F(r).label)} · ${esc(R_(r).when||'')}</p>${cardTable(r,i,blank)}</div>`).join('')}</body></html>`;
 }
-const curUnits=r=>{const gs=structure(r).groups;return gs.length?groupUnits(r,gs[Math.min(ui.g,gs.length-1)]):[];};
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
+  const dr=()=>ui.dr||+cfg.current||1;
   if(a==='rnd'){ui.r=+d.r;ui.g=0;ui.hole=0;render();}
-  else if(a==='drday'){ui.dr=+d.r;render();}
+  else if(a==='drday'){ui.dr=+d.r;ui.swap=null;render();}
   else if(a==='drgo'){ui.dr=+d.r;}
   else if(a==='rb'){e.preventDefault();ui.rb=d.v==='all'?'all':+d.v;render();window.scrollTo(0,0);}
   else if(a==='rbgo'){ui.rb=+d.v;}
   else if(a==='print'){window.print();}
   else if(a==='grp'){ui.g=+d.g;render();}
-  else if(a==='keep'){const r=ui.r||+cfg.current||1;setKeep(r,d.p,d.v==='1');render();}
   else if(a==='hole'){ui.hole=+d.h;render();}
   else if(a==='goscore'){ui.r=+d.r;ui.g=+d.g;ui.hole=0;}
+  else if(a==='keep'){setKeep(ui.r||+cfg.current||1,d.p,d.v==='1');render();}
   else if(a==='sc'){const r=ui.r||+cfg.current||1,c=course(R_(r)),cur=G(r,d.p,ui.hole),par=+c.par[ui.hole];
     const v=d.d==='0'?(cur==null?par:cur):Math.max(1,Math.min(15,(cur==null?par:cur)+(+d.d)));setScore(r,d.p,v);render();}
-  else if(a==='parall'){const r=ui.r||+cfg.current||1,par=+course(R_(r)).par[ui.hole];curUnits(r).forEach(u=>{if(G(r,u,ui.hole)==null)setScore(r,u,par);});render();}
-  else if(a==='clrhole'){const r=ui.r||+cfg.current||1;curUnits(r).forEach(u=>{if(G(r,u,ui.hole)!=null)setScore(r,u,null);});render();}
-  else if(a==='dpick'){const r=ui.dr||+cfg.current||1,nx=draftNext(r);if(nx&&nx.c===d.c&&nx.avail.includes(d.p))addPick(r,d.c,d.p);}
-  else if(a==='dundo'){const r=ui.dr||+cfg.current||1;mutDraft(x=>{const y=x.days[r];if(y&&y.type===DK(r)){y.picks=(y.picks||[]).slice(0,-1);if(!y.picks.length)delete x.days[r];}});}
-  else if(a==='dreset'){const r=ui.dr||+cfg.current||1;if(confirmStep('dreset'))mutDraft(x=>{delete x.days[r];});}
-  else if(a==='dauto'){const r=ui.dr||+cfg.current||1,dd=clone(draft);dd.days=dd.days||{};const sv=draft;draft=dd;memo=new Map();
-    if(draft.days[r]&&draft.days[r].type!==DK(r))delete draft.days[r];let nx;while((nx=draftNext(r))){const x=draft.days[r]||(draft.days[r]={picks:[],type:DK(r)});if(DK(r)==='groups'&&!x.caps)x.caps=nx.caps;x.picks=x.picks||[];x.picks.push({c:nx.c,p:nx.avail[0]});memo=new Map();}
+  else if(a==='parall'||a==='clrhole'){const r=ui.r||+cfg.current||1,s=structure(r),grp=s.groups[Math.min(ui.g,s.groups.length-1)]||[],par=+course(R_(r)).par[ui.hole];
+    grp.forEach(p=>{if(a==='parall'&&G(r,p,ui.hole)==null)setScore(r,p,par);if(a==='clrhole'&&G(r,p,ui.hole)!=null)setScore(r,p,null);});render();}
+  else if(a==='dpick'){const r=dr(),nx=draftNext(r);if(nx&&nx.c===d.c&&nx.avail.includes(d.p))mutDraft(x=>applyPick(x,r,nx,d.p));}
+  else if(a==='dundo'){const r=dr(),nx=draftNext(r);mutDraft(x=>{if(nx&&nx.teamDraft){if(x.teams){x.teams.picks=(x.teams.picks||[]).slice(0,-1);if(!x.teams.picks.length)delete x.teams;}return;}
+    const y=x.days[r];if(y&&y.type===DK(r)){y.picks=(y.picks||[]).slice(0,-1);if(!y.picks.length&&!y.A)delete x.days[r];}});}
+  else if(a==='dreset'){const r=dr();if(confirmStep('dreset'))mutDraft(x=>{delete x.days[r];});}
+  else if(a==='dauto'){const r=dr(),sv=draft;draft=clone(draft);draft.days=draft.days||{};memo=new Map();
+    let nx,guard=0;while((nx=draftNext(r))&&guard++<20){applyPick(draft,r,nx,nx.avail[0]);memo=new Map();}
     const out=draft;draft=sv;save('t/draft',out);render();}
+  else if(a==='swap'){const r=dr(),t=d.t,i=+d.i;if(started(r)){toast('Scoring has started for this day, so pairings are locked.');return;}
+    if(ui.swap&&ui.swap.t===t&&ui.swap.r===r){const j=ui.swap.i;ui.swap=null;if(i!==j){const o=teamPairOrder(r),n={A:[...o.A],B:[...o.B]};[n[t][i],n[t][j]]=[n[t][j],n[t][i]];
+      mutDraft(x=>{x.days[r]={type:DK(r),picks:[],A:n.A,B:n.B};});return;}render();}
+    else{ui.swap={t,i,r};render();}}
   else if(a==='create'){save('t/config',template());save('t/draft',{days:{}});save('t/side',{});render();}
-  else if(a==='upgrade'){const keep={players:cfg.players,courses:cfg.courses,name:cfg.name,venue:cfg.venue,honoree:cfg.honoree};const t=template(keep);(cfg.prizes||[]).forEach(p=>{const q=t.prizes.find(x=>x.k===p.k);if(q)q.amt=p.amt;});
-    for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);scores={};save('t/config',t);save('t/draft',{days:{}});save('t/side',{});render();}
   else if(a==='tvnext'){ui.tvI++;render();}else if(a==='tvprev'){ui.tvI=Math.max(0,ui.tvI-1);render();}
   else if(a==='tvpause'){ui.tvPause=!ui.tvPause;render();}
   else if(a==='fs'){try{await (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen());}catch(err){toast('Full screen is not available here. Use the browser’s own full-screen option.');}}
@@ -804,9 +862,11 @@ document.addEventListener('click',async e=>{
   else if(a==='backup'){try{await dl.save({filename:'jt40-backup.json',data:JSON.stringify(backupObj(),null,1)});}catch(err){if(err?.code!=='declined')toast('Could not save the file here.');}}
   else if(a==='copyjson'){try{await navigator.clipboard.writeText(JSON.stringify(backupObj()));toast('Backup copied.');}catch(err){toast('Copy is blocked here. Use Download backup.');}}
   else if(a==='import'){try{const o=JSON.parse($('#imp').value);if(!o.cfg||!o.cfg.players)throw 0;save('t/config',o.cfg);save('t/draft',o.draft||{days:{}});save('t/side',o.side||{});
-      for(const r of Object.keys(o.scores||{}))for(const p of Object.keys(o.scores[r]))if(o.scores[r][p])save(`scores/r${r}-${p}`,{r:+r,p,h:o.scores[r][p],k:o.keeps?.[r]?.[p]||null});toast('Restored.');render();}catch(err){toast('That is not a valid backup.');}}
-  else if(a==='resetscores'){if(confirmStep('resetscores')){for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);scores={};memo=new Map();toast('Scores cleared.');render();}}
-  else if(a==='resetall'){if(confirmStep('resetall')){for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);scores={};save('t/config',template());save('t/draft',{days:{}});save('t/side',{});toast('Started over.');render();}}
+      for(const r of Object.keys(o.scores||{}))for(const p of Object.keys(o.scores[r]))if(o.scores[r][p])save(`scores/r${r}-${p}`,{r:+r,p,h:o.scores[r][p]});
+      for(const r of Object.keys(o.keeps||{}))for(const k of Object.keys(o.keeps[r]))if(o.keeps[r][k])save(`scores/r${r}-K-${k}`,{r:+r,k:o.keeps[r][k]});toast('Restored.');render();}catch(err){toast('That is not a valid backup.');}}
+  else if(a==='resetscores'||a==='resetall'){if(confirmStep(a)){for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))await delDoc(`scores/r${r}-${p}`);
+    for(const r of Object.keys(keeps))for(const k of Object.keys(keeps[r]))await delDoc(`scores/r${r}-K-${k}`);scores={};keeps={};memo=new Map();
+    if(a==='resetall'){save('t/config',template());save('t/draft',{days:{}});save('t/side',{});toast('Started over.');}else toast('Scores cleared.');render();}}
 });
 function route(){const h=location.hash.slice(1);ui.view=VIEWS.some(v=>v[0]===h)?h:'leaderboard';ui.tvI=0;render();window.scrollTo(0,0);}
 window.addEventListener('hashchange',route);
@@ -828,9 +888,10 @@ async function boot(){
   db.doc('t/side').onSnapshot(s=>{if(!pending('t/side'))apply('t/side',s.exists?s.data():null);render();},fail);
   db.collection('scores').onSnapshot(q=>{
     // keep this phone's unsaved edits (scores and 11s keep/pass) over the server copy until they land
-    const mine={};for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))if(pending(`scores/r${r}-${p}`))(mine[r]||(mine[r]={}))[p]={h:scores[r][p],k:keeps[r]?.[p]};
+    const mine=[];for(const r of Object.keys(scores))for(const p of Object.keys(scores[r]))if(pending(`scores/r${r}-${p}`))mine.push([`scores/r${r}-${p}`,{h:scores[r][p]}]);
+    for(const r of Object.keys(keeps))for(const k of Object.keys(keeps[r]))if(pending(`scores/r${r}-K-${k}`))mine.push([`scores/r${r}-K-${k}`,{k:keeps[r][k]}]);
     scores={};keeps={};memo=new Map();q.docs.forEach(d=>{if(d.exists)apply('scores/'+d.id,d.data());});
-    for(const r of Object.keys(mine))for(const p of Object.keys(mine[r])){(scores[r]||(scores[r]={}))[p]=mine[r][p].h;(keeps[r]||(keeps[r]={}))[p]=mine[r][p].k;}
+    mine.forEach(([p,d])=>apply(p,d));
     render();},fail);
 }
 boot();
