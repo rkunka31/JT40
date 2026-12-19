@@ -2,6 +2,14 @@
 
 The golf trip app for the JT40 week: daily partner picks, live scoring, a rulebook that writes itself, scorecards, prizes and a TV board. Hosted on Vercel.
 
+## Players and courses
+
+Loaded by default (Setup → Courses → "Load the JT40 players and courses" reloads them):
+
+- **Players (Handicap Index):** Jackson 2.0, Fan 10.4, Kay 7.5, Steph 12.6, Sousa 8.2, Kunka 6.2, Nick 5.0, Blake 8.8.
+- **Courses:** Feb 16 Reunion Nicklaus (Blue, 71.4/133) · Feb 17 Grand Cypress Links (Blended 1, 70.4/117) · Feb 18 Reunion Watson (Gold/Blue, 71.7/131) · Feb 19 Southern Dunes (Blue/White, 71.7/134) · Feb 20 Reunion Nicklaus. Every tee set is stored; pick a different tee in Setup and rating, slope and yardage follow. Hole pars and men's hole handicaps come from each course's GolfPass scorecard.
+- **Matchups by hand:** the Draft tab has a "Set matchups by hand" board for every day. Tap two names to swap them; it overrides that day's draft until you tap "Back to the draft result". Locked once scoring starts.
+
 ## The default week (Tuesday–Saturday)
 
 | Day | Game | Partners and groups | Points |

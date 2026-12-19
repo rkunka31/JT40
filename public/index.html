@@ -272,16 +272,33 @@ const SIDE={A:'#b3305e',B:'#1f4f7d'};
 const VIEWS=[['leaderboard','Leaderboard'],['rules','Rules'],['draft','Draft'],['rounds','Matches'],['score','Scores'],['cards','Cards'],['prizes','Prizes'],['setup','Setup'],['tv','TV']];
 const HOUSE=['Ready golf. Keep pace with the group ahead.','Water and out of bounds are played as lateral: drop within two club-lengths of where the ball went in, one-stroke penalty. No stroke-and-distance off the tee.','No automatic gimmes. A putt can be conceded only by the opposing side in your live match.','Maximum score on any hole is net double bogey. Pick up and enter that.','The standings go up every evening. The next day’s picks are made out loud, in front of the field.','Ties for daily prizes are shared.','The commissioner settles anything not covered here.'];
 
+/* The JT40 roster and courses (Feb 16–20, 2027). Scorecards from GolfPass course pages, men's hole handicaps. */
+const ROSTER=[['Jackson',2.0],['Fan',10.4],['Kay',7.5],['Steph',12.6],['Sousa',8.2],['Kunka',6.2],['Nick',5.0],['Blake',8.8]].map(([name,hi],i)=>({id:'p'+(i+1),name,hi}));
+const VENUE='Reunion Resort · Orlando, Florida · Feb 16–20, 2027';
+const T=(name,yards,rating,slope)=>({name,yards,rating,slope});
+const COURSE_LIB=[
+  {id:'nicklaus',name:'Reunion Nicklaus',defTee:'Blue',par:[4,4,5,4,3,5,4,3,4,4,3,4,4,4,5,3,4,5],si:[17,1,5,3,7,13,9,15,11,4,18,6,10,2,12,8,14,16],
+    tees:[T('Gold',7219,74.8,140),T('Blue/Gold',6816,73.0,135),T('Blue',6471,71.4,133),T('Blue/White',6328,70.4,131),T('White',6205,69.8,129),T('White/Red',5510,66.7,121),T('Red',5033,64.6,111)]},
+  {id:'gclinks',name:'Grand Cypress Links',defTee:'Blended 1',par:[4,5,3,4,4,5,3,4,4,4,4,3,4,4,5,3,5,4],si:[13,7,15,3,5,9,17,1,11,10,6,8,4,12,2,18,16,14],
+    tees:[T('Blue',6773,71.9,121),T('Blended 1',6394,70.4,117),T('White',6098,69.0,115),T('Blended 2',5718,67.0,110),T('Red',5218,69.2,112)]},
+  {id:'watson',name:'Reunion Watson',defTee:'Gold/Blue',par:[5,4,3,4,4,4,3,5,4,4,4,3,4,5,3,4,5,4],si:[5,9,17,1,3,15,11,7,13,2,10,16,14,18,12,4,8,6],
+    tees:[T('Black',7154,75.0,136),T('Gold',6697,72.9,132),T('Gold/Blue',6506,71.7,131),T('Blue',6319,70.8,126),T('Blue/White',6128,69.9,125),T('White',5990,69.3,125),T('Red',5284,66.1,115)]},
+  {id:'sdunes',name:'Southern Dunes',defTee:'Blue/White',par:[4,4,3,5,4,3,4,4,5,4,3,5,4,3,4,5,4,4],si:[9,15,11,5,7,17,1,13,3,2,16,6,8,18,14,4,12,10],
+    tees:[T('Black',7192,75.0,140),T('Blue',6737,72.9,136),T('Blue/White',6476,71.7,134),T('White',6220,70.4,133),T('White/Gold',5810,68.5,127),T('Gold',5498,67.2,121)]}];
+const SCHED=[{course:'nicklaus',when:'Feb 16'},{course:'gclinks',when:'Feb 17'},{course:'watson',when:'Feb 18'},{course:'sdunes',when:'Feb 19'},{course:'nicklaus',when:'Feb 20'}];
+const withTee=(c,name)=>{const t=(c.tees||[]).find(x=>x.name===name)||c.tees?.[0];return t?{...c,tee:t.name,rating:t.rating,slope:t.slope,yards:t.yards}:c;};
+const libCourses=()=>COURSE_LIB.map(c=>{const {defTee,...rest}=c;return withTee(JSON.parse(JSON.stringify(rest)),defTee);});
+const roster=()=>ROSTER.map(x=>({...x}));
+const placeholders=c=>(c.players||[]).every(p=>/^Player \d+$/.test(p.name));
 function template(keep){
   const par=[4,4,3,5,4,4,3,4,5,4,3,4,5,4,4,3,4,5],si=[7,11,15,1,9,3,17,13,5,8,16,2,6,12,4,18,14,10];
   const co=(id,name)=>({id,name,tee:'Tees TBD',rating:72,slope:130,par:[...par],si:[...si],tbd:true});
-  const rd=(name,day,course,format,draft,team)=>({name,day,course,format,draft,team,allow:90,when:'',ctp:'',ld:''});
-  return {v:4,name:'The JT40 Invitational',honoree:'JT',venue:'Reunion Resort · Kissimmee, Florida',current:1,skinsCarry:true,hcpCap:25,sandbag:7,
-    players:Array.from({length:8},(_,i)=>({id:'p'+(i+1),name:'Player '+(i+1),hi:6+i*2})),
-    courses:[co('watson','Watson Course'),co('palmer','Palmer Course'),co('nicklaus','Nicklaus Course')],
-    rounds:[rd('The Warm-Up','Tuesday','watson','sixesSingles','auto',false),rd('Captains’ Day','Wednesday','palmer','nassauBB','captains',false),
-      rd('Elevens','Thursday','nicklaus','elevensBB','captains',false),rd('Team Day','Friday','palmer','sixesBB','teamPairs',true),
-      rd('Championship Saturday','Saturday','watson','nassauSingles','teamSnake',true)],
+  const rd=(i,name,day,format,draft,team)=>({name,day,course:SCHED[i].course,format,draft,team,allow:90,when:SCHED[i].when,ctp:'',ld:''});
+  return {v:5,name:'The JT40 Invitational',honoree:'JT',venue:VENUE,current:1,skinsCarry:true,hcpCap:25,sandbag:7,
+    players:roster(),courses:libCourses(),
+    rounds:[rd(0,'The Warm-Up','Tuesday','sixesSingles','auto',false),rd(1,'Captains’ Day','Wednesday','nassauBB','captains',false),
+      rd(2,'Elevens','Thursday','elevensBB','captains',false),rd(3,'Team Day','Friday','sixesBB','teamPairs',true),
+      rd(4,'Championship Saturday','Saturday','nassauSingles','teamSnake',true)],
     house:[...HOUSE],
     prizes:[{k:'champ',label:'Individual Champion',amt:0},{k:'team',label:'Team Cup — each player on the winning team',amt:0},
       {k:'medal',label:'Daily medal — best net Stableford, each day',amt:0},{k:'skins',label:'Skins pot — each day',amt:0},
@@ -290,10 +307,17 @@ function template(keep){
 }
 /* Weeks saved by earlier versions open with the new default week; players, courses and settings are kept. Nothing is written until someone edits. */
 function normalize(c){
-  if(!c)return null;if(c.v===4)return c;
+  if(!c)return null;if(c.v===5)return c;
+  if(c.v===4){const n=JSON.parse(JSON.stringify(c));n.v=5;
+    if(placeholders(n))n.players=roster();
+    if((n.courses||[]).some(x=>x.tbd)){n.courses=libCourses();n.rounds.forEach((R,i)=>{if(SCHED[i]){R.course=SCHED[i].course;if(!R.when)R.when=SCHED[i].when;}});}
+    if(/Kissimmee, Florida$/.test(n.venue||''))n.venue=VENUE;
+    return n;}
   const keep={};['name','venue','honoree','players','courses','house','hcpCap','sandbag','skinsCarry','current'].forEach(k=>{if(c[k]!=null)keep[k]=c[k];});
   const t=template(keep);
-  (c.rounds||[]).forEach((R,i)=>{if(t.rounds[i]){t.rounds[i].when=R.when||'';if(t.courses.some(x=>x.id===R.course))t.rounds[i].course=R.course;}});
+  if(placeholders(t))t.players=roster();
+  if((c.courses||[]).some(x=>x.tbd))t.courses=libCourses();
+  (c.rounds||[]).forEach((R,i)=>{if(t.rounds[i]&&R.when)t.rounds[i].when=R.when;});
   (c.prizes||[]).forEach(p=>{const q=t.prizes.find(x=>x.k===p.k);if(q)q.amt=p.amt;});
   return t;
 }
@@ -407,6 +431,7 @@ const teamName=k=>{const T=teams(),c=T?T[k][0]:teamCaps()[k==='A'?0:1];return 'T
 const teamOf=p=>{const T=teams();return !T?null:T.A.includes(p)?'A':T.B.includes(p)?'B':null;};
 
 /* the day's picks: what is next, and the matchups they produce */
+function manualOf(r){const m=draft.manual?.[r],ids=allIds();return Array.isArray(m)&&m.length===ids.length&&ids.length===8&&new Set(m).size===8&&m.every(p=>ids.includes(p))?m:null;}
 function draftOf(r){const d=draft.days?.[r];return d&&d.type===DK(r)?d:{picks:[]};}
 function draftNext(r){
   const k=DK(r),dr=draftOf(r),picks=dr.picks||[];
@@ -431,6 +456,12 @@ function teamPairOrder(r){const T=teams(),dr=draftOf(r),ok=(o,t)=>o&&o.length===
 function structure(r){return M('sx'+r,()=>{
   const f=F(r),k=DK(r),dr=draftOf(r),picks=dr.picks||[],s={done:false,groups:[],matches:[],duos:[],team:isTeam(r)};
   const legs=LEGS[f.legs]||[],el=f.legs==='eleven',mk=(a,b,g)=>({a,b,g,from:0,to:18,legs,eleven:el});
+  const man=manualOf(r);
+  if(man){s.manual=true;s.groups=[man.slice(0,4),man.slice(4)];
+    if(f.need==='groups')s.groups.forEach((g,gi)=>SEG.forEach((pp,sk)=>pp.forEach(([i,j])=>s.matches.push({a:[g[i]],b:[g[j]],g:gi,from:6*sk,to:6*sk+6,legs:[[`Holes ${6*sk+1}–${6*sk+6}`,6*sk,6*sk+6]]}))));
+    else if(f.need==='matches')s.matches=[0,2,4,6].map((i,k)=>mk([man[i]],[man[i+1]],k<2?0:1));
+    else{s.duos=[0,2,4,6].map(i=>[man[i],man[i+1]]);s.matches=[mk(s.duos[0],s.duos[1],0),mk(s.duos[2],s.duos[3],1)];}
+    s.done=true;return s;}
   if(draftNext(r))return s;
   if(isTeam(r)){
     const T=teams();if(!T)return s;
@@ -496,7 +527,7 @@ function dayPts(r){return M('dp'+r,()=>{const o=Object.fromEntries(allIds().map(
   structure(r).matches.forEach(m=>{const e=evalMatch(r,m);for(const p in e.pts)o[p]+=e.pts[p];});return o;});}
 /* Team Cup: each match adds the side's points to its team once */
 function teamTotals(){return M('tt',()=>{const t={A:0,B:0,stbA:0,stbB:0,days:[]};
-  teamDays().forEach(r=>{const s=structure(r),x={r,A:0,B:0};if(s.done)s.matches.forEach(m=>{const e=evalMatch(r,m);x.A+=e.sp[0];x.B+=e.sp[1];});t.A+=x.A;t.B+=x.B;t.days.push(x);
+  teamDays().forEach(r=>{const s=structure(r),x={r,A:0,B:0};if(s.done)s.matches.forEach(m=>{const e=evalMatch(r,m),ta=teamOf(m.a[0]),tb=teamOf(m.b[0]);if(ta)x[ta]+=e.sp[0];if(tb)x[tb]+=e.sp[1];});t.A+=x.A;t.B+=x.B;t.days.push(x);
     const T=teams();if(T){T.A.forEach(p=>t.stbA+=playerRound(r,p).stb);T.B.forEach(p=>t.stbB+=playerRound(r,p).stb);}});
   t.max=sum(teamDays().map(r=>24*(F(r).need==='duos'?2:4)));return t;});}
 function skins(r){return M('sk'+r,()=>{
@@ -513,6 +544,25 @@ function sandbaggers(){const out=[];for(let r=1;r<=ND();r++)allIds().forEach(p=>
 function strokeHoles(r,p){const c=course(R_(r)),s=PH(p,R_(r)),out=[];for(let h=0;h<18;h++){const n=stOn(s,c.si[h]);if(n)out.push((h+1)+(n>1?'×'+n:n<0?' (gives)':''));}return out;}
 const sideHoles=r=>({ctp:R_(r).ctp?String(R_(r).ctp):'',ld:R_(r).ld?String(R_(r).ld):''});
 const dayDone=r=>structure(r).done&&allIds().every(p=>playerRound(r,p).thru===18);
+
+function slotsOf(r){
+  const s=structure(r),f=F(r);
+  if(s.done)return f.need==='groups'?s.groups.flat():f.need==='matches'?s.matches.flatMap(m=>[m.a[0],m.b[0]]):s.matches.flatMap(m=>[...m.a,...m.b]);
+  const T=isTeam(r)?teams():null;
+  if(T)return f.need==='duos'?[T.A[0],T.A[1],T.B[0],T.B[1],T.A[2],T.A[3],T.B[2],T.B[3]]:[0,1,2,3].flatMap(i=>[T.A[i],T.B[i]]);
+  const sd=seeds(r);return f.need==='groups'?autoGroups(r).flat():f.need==='matches'?sd:[sd[0],sd[7],sd[1],sd[6],sd[2],sd[5],sd[3],sd[4]];
+}
+function handBoard(r){
+  const f=F(r),sl=slotsOf(r),man=manualOf(r),lock=started(r);
+  const b=i=>`<button class="btn" style="flex:1;min-width:7em;${ui.mswap&&ui.mswap.r===r&&ui.mswap.i===i?'outline:3px solid var(--flag)':''}" data-act="mswap" data-r="${r}" data-i="${i}" ${lock?'disabled':''}>${teamOf(sl[i])&&isTeam(r)?`<span class="dot" style="background:${SIDE[teamOf(sl[i])]}"></span>`:''}${esc(nm(sl[i]))}</button>`;
+  const grp=g=>{const o=g*4;
+    if(f.need==='groups')return `<div class="row">${[0,1,2,3].map(i=>b(o+i)).join('')}</div>`;
+    if(f.need==='matches')return [0,2].map(i=>`<div class="row" style="margin-bottom:.4em"><span class="eyebrow" style="width:5.5em">Match ${g*2+i/2+1}</span>${b(o+i)}<span class="muted">v</span>${b(o+i+1)}</div>`).join('');
+    return `<div class="row" style="margin-bottom:.4em">${b(o)}${b(o+1)}</div><div class="eyebrow" style="text-align:center;margin:.2em 0">v</div><div class="row">${b(o+2)}${b(o+3)}</div>`;};
+  return `<div class="board"><div class="row sp"><h2>Set matchups by hand</h2>${man&&!lock?'<button class="btn" data-act="mclear">Back to the draft result</button>':''}</div>
+  <p class="small muted" style="margin-top:0">${lock?'Scoring has started for this day, so matchups are locked.':`Tap two names to swap them. ${man?'Hand-set matchups are in use for this day.':'Your first swap replaces the draft result for this day.'}`} ${f.need==='duos'?'Players side by side are partners.':''}</p>
+  <div class="fgrid">${[0,1].map(g=>`<div><h3>Group ${g+1}</h3>${grp(g)}</div>`).join('')}</div></div>`;
+}
 
 /* ---------- shared pieces ---------- */
 const pz=k=>cfg.prizes.find(p=>p.k===k);
@@ -622,7 +672,7 @@ function weekBook(){
 function dayBook(r){
   const R=R_(r),f=F(r),k=DK(r),c=course(R),sh=sideHoles(r);
   let h=`<div class="board rb day"><span class="eyebrow">${esc(dayLabel(r))} · Day ${r} of ${ND()}${R.when?' · '+esc(R.when):''}${isTeam(r)?' · Team Cup day':''}</span><h2>${esc(R.name)}</h2>
-  <div class="facts"><div><span class="eyebrow">Course</span>${esc(c.name)} · ${esc(c.tee)}</div><div><span class="eyebrow">Game</span>${esc(f.label)}${f.sub?` <span class="muted">(${esc(f.sub)})</span>`:''}</div><div><span class="eyebrow">Partners and groups</span>${esc(DRAFTS[k].label)}</div><div><span class="eyebrow">On the line</span>Up to ${maxDay(r)} points${isTeam(r)?' · Team Cup points':''}</div></div>
+  <div class="facts"><div><span class="eyebrow">Course</span>${esc(c.name)} · ${esc(c.tee)}</div><div><span class="eyebrow">Game</span>${esc(f.label)}${f.sub?` <span class="muted">(${esc(f.sub)})</span>`:''}</div><div><span class="eyebrow">Partners and groups</span>${esc(DRAFTS[k].label)}${manualOf(r)?' · adjusted by hand':''}</div><div><span class="eyebrow">On the line</span>Up to ${maxDay(r)} points${isTeam(r)?' · Team Cup points':''}</div></div>
   ${c.tbd?'<p class="warnt">This course still has a placeholder scorecard. Add the real par, stroke index, rating and slope in Setup.</p>':''}
   <p class="lead">${esc(f.short)}</p>
   ${isTeam(r)?`<h3>The Team Cup</h3><p>${teams()?`<b style="color:${SIDE.A}">${esc(teamName('A'))}:</b> ${teams().A.map(p=>esc(nm(p))).join(', ')}<br><b style="color:${SIDE.B}">${esc(teamName('B'))}:</b> ${teams().B.map(p=>esc(nm(p))).join(', ')}`:'Teams are drafted before the first Team Cup day.'}</p><p class="small muted">Every match today adds the side’s points to its team total, once per side, on top of the individual points each player earns.</p>`:''}
@@ -664,13 +714,14 @@ function vDraft(){
   <ol class="small" style="margin-top:0">${(nx&&nx.teamDraft?['The top two in the standings are captains. First place picks first.','They snake-draft the other six: 1st, 2nd, 2nd, 1st, 1st, 2nd.',`The same teams play ${teamDays().map(dayLabel).join(' and ')}.`]:DRAFTS[k].rules).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   ${prevOpen.length?`<p class="warnt">Seeds are still live: ${prevOpen.map(dayLabel).map(esc).join(', ')} ${prevOpen.length>1?'are':'is'} not finished.</p>`:''}${lock?'<p class="muted small">Scoring has started for this day, so picks and pairings are locked.</p>':''}</div>`;
   h+=`<div class="fgrid" style="align-items:start"><div class="board"><h3 style="margin-top:0">${isTeam(r)&&T?'Teams':'Seeds'}${r===1&&!isTeam(r)?' · by Handicap Index':''}</h3>${isTeam(r)&&T?['A','B'].map(t=>`<p><b style="color:${SIDE[t]}">${esc(teamName(t))}</b><br>${T[t].map(p=>esc(nm(p))).join('<br>')}</p>`).join(''):st.map((x,i)=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span><b class="num" style="font-size:1.25em">${i+1}</b> ${esc(nm(x.p))}</span><span class="num muted">${r===1?'idx '+esc(P(x.p).hi):pts(x.pts)+' pts'}</span></div>`).join('')}</div><div class="board" style="grid-column:span 2">`;
-  if(nx)h+=pickBoard(r,nx,lock);
+  if(manualOf(r))h+=`<div class="clock">Matchups for ${esc(dayLabel(r))} are set by hand (below).</div>`;
+  else if(nx)h+=pickBoard(r,nx,lock);
   else if(k==='teamPairs'){const o=teamPairOrder(r);
     h+=`<div class="clock">Pairs set. Captains can tap two names on the same team to swap them.</div><div class="fgrid">${['A','B'].map(t=>`<div><h3 style="color:${SIDE[t]}">${esc(teamName(t))}</h3>${o[t].map((p,i)=>`<button class="btn" style="width:100%;margin-bottom:.4em;justify-content:space-between;display:flex;${ui.swap&&ui.swap.t===t&&ui.swap.i===i&&ui.swap.r===r?'outline:3px solid var(--flag)':''}" data-act="swap" data-t="${t}" data-i="${i}" ${lock?'disabled':''}><span class="muted small">Group ${i<2?1:2}</span><span>${esc(nm(p))}</span></button>`).join('')}</div>`).join('')}</div>`;}
   else h+=`<div class="clock">${DRAFTS[k].auto?'Set automatically from the standings and who has played together.':'The picks are done.'} ${esc(dayLabel(r))} is set.</div>`;
   if(picks.length)h+=`<h3>Picks so far</h3><ol>${picks.map((x,i)=>k==='teamSnake'?`<li>${esc(teamName(SNAKE[i][0]))} ${SNAKE[i][2]==='send'?'sends out':'answers with'} <b>${esc(nm(x.p))}</b> · Match ${SNAKE[i][1]+1}</li>`:`<li><b>${esc(nm(x.c))}</b> → <b>${esc(nm(x.p))}</b></li>`).join('')}</ol>`;
   if(s.done)h+=`<h3>Matchups</h3>${draftResult(r)}<div class="row" style="margin-top:.8em">${s.groups.map((g,i)=>`<a class="btn" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score Group ${i+1}</a>`).join('')}</div>`;
-  return h+`</div></div>`;
+  return h+`</div></div>`+handBoard(r);
 }
 
 function vRounds(){
@@ -751,11 +802,11 @@ function vSetup(){
   <label class="f" style="flex-direction:row;align-items:center;gap:.5em"><input type="checkbox" data-k="skinsCarry" data-t="bool" ${cfg.skinsCarry?'checked':''}> Skins carry over on ties</label></div></div>
   <div class="board"><h2>Players</h2><div class="scroll"><table class="ptable"><thead><tr><th>Name</th><th>Handicap index</th>${cfg.rounds.map((R,i)=>`<th class="r">${esc(dayShort(i+1))}</th>`).join('')}</tr></thead><tbody>
   ${cfg.players.map((p,i)=>`<tr><td>${inp(`players.${i}.name`,p.name)}</td><td style="width:8em">${inp(`players.${i}.hi`,p.hi,'num')}</td>${cfg.rounds.map(R=>`<td class="r">${PH(p.id,R)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Columns show strokes received each day. Use a minus index for plus handicaps.</p></div>
-  <div class="board"><h2>Days</h2><p class="small muted" style="margin-top:0">Every day can be changed: the game, whether it counts for the Team Cup, and how partners and groups are set. The rulebook rewrites itself. Changing a day after its picks are made clears that day’s picks. CTP and LD are off unless you enter a hole.</p><div class="scroll"><table class="ptable"><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Team Cup</th><th>Partners and groups</th><th>Allowance %</th><th>Tee time</th><th>CTP hole</th><th>LD hole</th></tr></thead><tbody>
+  <div class="board"><h2>Days</h2><p class="small muted" style="margin-top:0">Every day can be changed: the game, whether it counts for the Team Cup, and how partners and groups are set. The rulebook rewrites itself. Changing a day after its picks are made clears that day’s picks. CTP and LD are off unless you enter a hole.</p><div class="scroll"><table class="ptable"><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Team Cup</th><th>Partners and groups</th><th>Allowance %</th><th>Date / tee time</th><th>CTP hole</th><th>LD hole</th></tr></thead><tbody>
   ${cfg.rounds.map((R,i)=>`<tr><td>${inp(`rounds.${i}.day`,R.day||'')}</td><td>${inp(`rounds.${i}.name`,R.name)}</td><td>${sel(`rounds.${i}.course`,R.course,cfg.courses.map(c=>[c.id,c.name]))}</td><td>${sel(`rounds.${i}.format`,R.format,FORDER.map(k=>[k,FORMATS[k].label]))}</td><td class="c"><input type="checkbox" data-k="rounds.${i}.team" data-t="bool" ${isTeam(i+1)?'checked':''} ${F(i+1).need==='groups'?'disabled title="Singles Sixes can’t be a team game"':''} aria-label="Team Cup day"></td><td>${sel(`rounds.${i}.draft`,DK(i+1),draftsFor(i+1).map(k=>[k,DRAFTS[k].label]))}</td><td style="width:7em">${inp(`rounds.${i}.allow`,R.allow,'num')}</td><td>${inp(`rounds.${i}.when`,R.when,'text','placeholder="8:10"')}</td><td style="width:6em">${inp(`rounds.${i}.ctp`,R.ctp||'','text','placeholder="none"')}</td><td style="width:6em">${inp(`rounds.${i}.ld`,R.ld||'','text','placeholder="none"')}</td></tr>`).join('')}</tbody></table></div></div>
   <div class="board"><h2>Other business</h2><label class="f">House rules, one per line. These print in the rulebook.<textarea data-k="house" data-t="lines" rows="9">${esc((cfg.house||[]).join('\n'))}</textarea></label></div>
-  <div class="board"><h2>Courses</h2>${cfg.courses.map((c,i)=>`<h3>${esc(c.name)}${c.tbd?' <span class="warnt">placeholder</span>':''}</h3><div class="fgrid">
-   <label class="f">Name${inp(`courses.${i}.name`,c.name)}</label><label class="f">Tees${inp(`courses.${i}.tee`,c.tee)}</label><label class="f">Rating${inp(`courses.${i}.rating`,c.rating,'num')}</label><label class="f">Slope${inp(`courses.${i}.slope`,c.slope,'num')}</label></div>
+  <div class="board"><div class="row sp"><h2>Courses</h2><button class="btn" data-act="loadlib">${ui.confirm==='loadlib'?'Tap again to load':'Load the JT40 players and courses'}</button></div><p class="small muted" style="margin-top:0">Hole pars and men’s handicaps are from each course’s published scorecard. Pick the tees you’re playing; rating, slope and yardage follow.</p>${cfg.courses.map((c,i)=>`<h3>${esc(c.name)}${c.tbd?' <span class="warnt">placeholder</span>':''}${c.yards?` · ${esc(c.yards)} yds`:''}</h3><div class="fgrid">
+   <label class="f">Name${inp(`courses.${i}.name`,c.name)}</label>${(c.tees||[]).length?`<label class="f">Tees<select data-k="courses.${i}.teeSel">${c.tees.map(t=>`<option value="${esc(t.name)}" ${t.name===c.tee?'selected':''}>${esc(t.name)} · ${t.yards} yds · ${t.rating}/${t.slope}</option>`).join('')}</select></label>`:`<label class="f">Tees${inp(`courses.${i}.tee`,c.tee)}</label>`}<label class="f">Rating${inp(`courses.${i}.rating`,c.rating,'num')}</label><label class="f">Slope${inp(`courses.${i}.slope`,c.slope,'num')}</label></div>
    <div class="fgrid" style="margin-top:.6em"><label class="f">Par, holes 1–18 (comma separated) · total ${sum(c.par)}<input data-k="courses.${i}.par" data-t="list" value="${esc(c.par.join(', '))}"></label><label class="f">Stroke index, holes 1–18<input data-k="courses.${i}.si" data-t="list" value="${esc(c.si.join(', '))}"></label></div>
    ${c.par.length!==18?'<p class="warnt">Par needs 18 numbers.</p>':''}${siBad(c)?'<p class="warnt">Stroke index needs each number 1–18 once.</p>':''}`).join('')}</div>
   <div class="board"><h2>Prize money</h2><div class="fgrid">${cfg.prizes.map((p,i)=>`<label class="f">${esc(p.label)}${inp(`prizes.${i}.amt`,p.amt,'num')}</label>`).join('')}</div></div>
@@ -778,7 +829,7 @@ function vTV(){
   <div class="tvbar"><button class="btn" data-act="tvprev" aria-label="Previous panel">‹</button><button class="btn" data-act="tvpause">${ui.tvPause?'Play':'Pause'}</button><button class="btn" data-act="tvnext" aria-label="Next panel">›</button><button class="btn" data-act="fs">Full screen</button><a class="btn" href="#leaderboard">Exit</a></div>`;
 }
 function welcome(){
-  return `<div class="board"><span class="eyebrow">Welcome</span><h2>Set up the JT40 week</h2><p>This creates the default week: 8 players, Tuesday to Saturday, new partners and groups every day, an Individual Championship and a Team Cup, on the three Reunion courses. You can change every day in Setup, and the rulebook rewrites itself to match.</p><button class="btn pri" data-act="create">Create tournament</button></div>`;
+  return `<div class="board"><span class="eyebrow">Welcome</span><h2>Set up the JT40 week</h2><p>This creates the default week: 8 players, Tuesday to Saturday, new partners and groups every day, an Individual Championship and a Team Cup, with the JT40 roster and the four courses already loaded. You can change every day in Setup, and the rulebook rewrites itself to match.</p><button class="btn pri" data-act="create">Create tournament</button></div>`;
 }
 
 /* ---------- render ---------- */
@@ -808,6 +859,7 @@ document.addEventListener('change',e=>{
       if(draft.days?.[r])mutDraft(d=>{delete d.days[r];});
       if(fm[2]==='team'&&draft.teams&&r<=firstTeamDay())mutDraft(d=>{delete d.teams;});
       return;}
+    const ts=k.match(/^courses\.(\d+)\.teeSel$/);if(ts){mut(c=>{c.courses[+ts[1]]=withTee(c.courses[+ts[1]],v);});return;}
     mut(c=>{setPath(c,k,k==='current'?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
   }
   if(el.dataset.side){const [rk,k]=el.dataset.side.split('.');const s=clone(side);s[rk]={...(s[rk]||{}),[k]:el.value};save('t/side',s);render();}
@@ -830,7 +882,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,d=b.dataset;
   const dr=()=>ui.dr||+cfg.current||1;
   if(a==='rnd'){ui.r=+d.r;ui.g=0;ui.hole=0;render();}
-  else if(a==='drday'){ui.dr=+d.r;ui.swap=null;render();}
+  else if(a==='drday'){ui.dr=+d.r;ui.swap=null;ui.mswap=null;render();}
   else if(a==='drgo'){ui.dr=+d.r;}
   else if(a==='rb'){e.preventDefault();ui.rb=d.v==='all'?'all':+d.v;render();window.scrollTo(0,0);}
   else if(a==='rbgo'){ui.rb=+d.v;}
@@ -850,10 +902,15 @@ document.addEventListener('click',async e=>{
   else if(a==='dauto'){const r=dr(),sv=draft;draft=clone(draft);draft.days=draft.days||{};memo=new Map();
     let nx,guard=0;while((nx=draftNext(r))&&guard++<20){applyPick(draft,r,nx,nx.avail[0]);memo=new Map();}
     const out=draft;draft=sv;save('t/draft',out);render();}
+  else if(a==='mswap'){const r=+d.r,i=+d.i;if(started(r)){toast('Scoring has started for this day, so matchups are locked.');return;}
+    if(ui.mswap&&ui.mswap.r===r){const j=ui.mswap.i;ui.mswap=null;if(i!==j){const sl=[...slotsOf(r)];[sl[i],sl[j]]=[sl[j],sl[i]];mutDraft(x=>{x.manual=x.manual||{};x.manual[r]=sl;});return;}render();}
+    else{ui.mswap={r,i};render();}}
+  else if(a==='mclear'){const r=dr();ui.mswap=null;mutDraft(x=>{if(x.manual)delete x.manual[r];});}
   else if(a==='swap'){const r=dr(),t=d.t,i=+d.i;if(started(r)){toast('Scoring has started for this day, so pairings are locked.');return;}
     if(ui.swap&&ui.swap.t===t&&ui.swap.r===r){const j=ui.swap.i;ui.swap=null;if(i!==j){const o=teamPairOrder(r),n={A:[...o.A],B:[...o.B]};[n[t][i],n[t][j]]=[n[t][j],n[t][i]];
       mutDraft(x=>{x.days[r]={type:DK(r),picks:[],A:n.A,B:n.B};});return;}render();}
     else{ui.swap={t,i,r};render();}}
+  else if(a==='loadlib'){if(confirmStep('loadlib')){mut(c=>{const ids=c.players.map(p=>p.id);c.players=roster().map((p,i)=>({...p,id:ids[i]||p.id}));c.courses=libCourses();c.rounds.forEach((R,i)=>{if(SCHED[i]){R.course=SCHED[i].course;R.when=R.when||SCHED[i].when;}});c.venue=VENUE;});toast('Players, handicaps and courses loaded.');}}
   else if(a==='create'){save('t/config',template());save('t/draft',{days:{}});save('t/side',{});render();}
   else if(a==='tvnext'){ui.tvI++;render();}else if(a==='tvprev'){ui.tvI=Math.max(0,ui.tvI-1);render();}
   else if(a==='tvpause'){ui.tvPause=!ui.tvPause;render();}
