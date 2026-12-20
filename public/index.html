@@ -238,6 +238,9 @@ const FORMATS={
   sixesBB:{label:'Better-Ball Sixes',sub:'partners, three six-hole matches',need:'duos',legs:'sixes',score:'holes',
     short:'Your partner and you against the same pair all round, in three fresh six-hole better-ball matches.',
     rules:['You play your own ball on every hole, with the same partner and opponents for all 18.','On each hole your side’s score is the better net score of the pair. The lower side score wins the hole.','A new match starts on holes 1, 7 and 13.','Both partners earn every point the side wins.']},
+  vegas:{label:'Vegas',sub:'two-digit team numbers',need:'duos',legs:'nassau',score:'vegas',
+    short:'Your partner and you against another pair. Each side’s two scores make one two-digit number, low score first; the lower number wins the hole by the difference.',
+    rules:[]},
   nassauSingles:{label:'Singles Nassau',sub:'one on one',need:'matches',legs:'nassau',score:'holes',
     short:'One against one, net match play over 18 holes, scored as three bets: front nine, back nine and overall.',
     rules:['You play one opponent for all 18 holes.','The lower net score wins the hole.','Front nine, back nine and the full 18 are three separate bets. The back nine is a fresh start.']},
@@ -248,7 +251,7 @@ const FORMATS={
     short:'One against one. Each player counts 11 of their 18 holes, but must decide hole by hole whether to keep each score.',
     rules:['Everyone plays their own ball for all 18 holes.','After you finish a hole, and before anyone in your group tees off on the next one, declare whether you keep that score or pass. Once declared, it stands.','You must keep exactly 11 holes. After 7 passes, every remaining hole is kept; after 11 keeps, every remaining hole is passed.','Kept holes count as net score against par. The lower total wins.']}
 };
-const FORDER=['sixesSingles','nassauBB','sixesBB','nassauSingles','elevensBB','elevens'];
+const FORDER=['sixesSingles','nassauBB','sixesBB','vegas','nassauSingles','elevensBB','elevens'];
 /* how partners, groups and matchups are set. team: used on Team Cup days */
 const DRAFTS={
   auto:{label:'Rotation groups',need:'groups',team:false,auto:true,
@@ -509,10 +512,48 @@ function evalEleven(r,m){
   const pts={};m.a.forEach(p=>pts[p]=sp[0]);m.b.forEach(p=>pts[p]=sp[1]);
   return {m,marks:Array(18).fill(null),legs:[{name:'11s total',thru:ea.scored+eb.scored,n:22,done,d,lead,txt}],sp,pts,ea,eb,thru:Math.min(...[...m.a,...m.b].map(p=>playerRound(r,p).thru)),eleven:true};
 }
+/* ---------- Vegas ----------
+   basis: scores that make the numbers (net|gross); flipOn: what counts as a birdie (gross = natural|net)
+   flip: birdie flip on; cancel: both sides birdie -> no flips; eagle: flip|double|triple
+   ten: highFirst (4 & 10 = 104) | lowFirst (410) | cap9 (10+ counts as 9); penalty: both partners over par flips own number
+   perPoint: $ per Vegas point, 0 = off */
+const VDEF={basis:'net',flip:true,flipOn:'gross',cancel:true,eagle:'double',ten:'highFirst',penalty:false,perPoint:0};
+const vegasOpts=r=>({...VDEF,...(R_(r).vegas||{})});
+/* one hole. a, b: each side's players as {d: score for the digits, t: score for birdie/par checks} */
+function vegasHole(a,b,par,o){
+  const num=(xs,flipped)=>{let v=xs.map(x=>o.ten==='cap9'?Math.min(9,x):x).sort((p,q)=>p-q);
+    if(flipped||(o.ten==='highFirst'&&v[v.length-1]>=10))v=[...v].reverse();return +v.map(String).join('');};
+  const bird=xs=>xs.some(x=>x.t<=par-1),eag=xs=>xs.some(x=>x.t<=par-2),over=xs=>xs.every(x=>x.t>par);
+  const ba=bird(a),bb=bird(b),ea=eag(a),eb=eag(b),why=[];let fa=false,fb=false,mult=1;
+  if(o.flip){
+    const cancel=o.cancel&&ba&&bb;
+    if(ba&&!cancel){fb=true;why.push('A birdie');}
+    if(bb&&!cancel){fa=true;why.push('B birdie');}
+    if(cancel)why.push('birdies cancel');
+    if(o.eagle!=='flip'&&ea!==eb){mult=o.eagle==='triple'?3:2;why.push((ea?'A':'B')+' eagle ×'+mult);}
+  }
+  if(o.penalty){if(over(a)&&!fa){fa=true;why.push('A over par');}if(over(b)&&!fb){fb=true;why.push('B over par');}}
+  const na=num(a.map(x=>x.d),fa),nb=num(b.map(x=>x.d),fb),diff=Math.abs(na-nb)*mult;
+  return {na,nb,fa,fb,mult,diff,w:na<nb?'A':nb<na?'B':'H',why};
+}
+function vegasRules(r){const o=vegasOpts(r),bd=o.flipOn==='net'?'net':'natural (gross)',out=[];
+  out.push(`Each side’s two ${o.basis==='gross'?'gross':'net'} scores make one number, lower score first: a 4 and a 5 make 45.`);
+  out.push(o.ten==='highFirst'?'A score of 10 or more goes first: a 4 and a 10 make 104.':o.ten==='lowFirst'?'A score of 10 or more still goes second: a 4 and a 10 make 410.':'Any score of 10 or more counts as a 9 in the number.');
+  out.push('The lower number wins the hole, and the winning side collects the difference in Vegas points (45 v 53 = 8). Equal numbers push.');
+  if(o.flip){out.push(`Birdie flip: if either player makes a ${bd} birdie, the other side’s number is reversed, high score first, so 46 becomes 64.`);
+    out.push(o.cancel?'If both sides make a birdie, the flips cancel and both numbers stay low score first.':'If both sides make a birdie, both numbers flip.');
+    out.push(o.eagle==='flip'?'An eagle counts the same as a birdie.':`An eagle flips the other side’s number and ${o.eagle==='triple'?'triples':'doubles'} the points on the hole. If both sides eagle, there’s no multiplier.`);}
+  else out.push('No birdie flips: numbers always go low score first.');
+  if(o.penalty)out.push(`Par penalty: if both partners on a side finish over par (${bd} scores), that side’s own number is reversed.`);
+  out.push('Front nine, back nine and overall are three bets, decided by Vegas points.');
+  if(+o.perPoint)out.push(`Side bet: $${+o.perPoint} a Vegas point, settled at the end of the round.`);
+  return out;}
+const rulesOf=r=>F(r).score==='vegas'?vegasRules(r):F(r).rules;
 /* one match: holes and bets (holes scoring) or winning margin (margin scoring); both partners earn the side's points */
 const MARGIN=d=>d>=3?4:d===2?3:2;
 function evalMatch(r,m){return M(`em${r}:${m.a}|${m.b}|${m.from}`,()=>{
   if(m.eleven)return evalEleven(r,m);
+  if(F(r).score==='vegas')return evalVegas(r,m);
   const c=course(R_(r)),sc=F(r).score,net=(p,h)=>{const x=playerRound(r,p).hs[h];return x?x.n:null;};
   const sp=[0,0],marks=[];
   for(let h=m.from;h<m.to;h++){const na=m.a.map(p=>net(p,h)),nb=m.b.map(p=>net(p,h));
@@ -528,6 +569,24 @@ function evalMatch(r,m){return M(`em${r}:${m.a}|${m.b}|${m.from}`,()=>{
   const pts={};m.a.forEach(p=>pts[p]=sp[0]);m.b.forEach(p=>pts[p]=sp[1]);
   return {m,marks,legs,sp,pts,thru:marks.filter(Boolean).length};
 });}
+/* Vegas match: each hole goes to the lower number (1 point, ½ on a push); each bet goes to the side ahead on Vegas points */
+function evalVegas(r,m){
+  const o=vegasOpts(r),c=course(R_(r)),pv=[0,0],sp=[0,0],marks=[],log=[];
+  const sc=(p,h)=>{const x=playerRound(r,p).hs[h];return x?{d:o.basis==='gross'?x.g:x.n,t:o.flipOn==='net'?x.n:x.g}:null;};
+  for(let h=m.from;h<m.to;h++){const a=m.a.map(p=>sc(p,h)),b=m.b.map(p=>sc(p,h));
+    if([...a,...b].some(x=>!x)){marks.push(null);log.push(null);continue;}
+    const v=vegasHole(a,b,+c.par[h],o),signed=v.w==='A'?v.diff:v.w==='B'?-v.diff:0;
+    log.push({h,...v,signed});marks.push(v.w);pv[0]+=signed;pv[1]-=signed;
+    if(v.w==='A')sp[0]++;else if(v.w==='B')sp[1]++;else{sp[0]+=.5;sp[1]+=.5;}}
+  const legs=m.legs.map(([name,f,t])=>{let d=0,thru=0;
+    for(let h=f;h<t;h++){const x=log[h-m.from];if(x){thru++;d+=x.signed;}}
+    const n=t-f,done=thru===n,lead=d>0?'A':d<0?'B':null;
+    if(done){if(lead)sp[lead==='A'?0:1]+=2;else{sp[0]+=1;sp[1]+=1;}}
+    const txt=!thru?'—':(d?`+${Math.abs(d)}`:'Even')+(done?'':` · ${thru}/${n}`);
+    return {name,f,t,thru,n,done,d,lead,txt};});
+  const pts={};m.a.forEach(p=>pts[p]=sp[0]);m.b.forEach(p=>pts[p]=sp[1]);
+  return {m,marks,legs,sp,pts,thru:marks.filter(Boolean).length,vegas:{pv,log,o}};
+}
 function dayPts(r){return M('dp'+r,()=>{const o=Object.fromEntries(allIds().map(p=>[p,0]));
   structure(r).matches.forEach(m=>{const e=evalMatch(r,m);for(const p in e.pts)o[p]+=e.pts[p];});return o;});}
 /* Team Cup: each match adds the side's points to its team once */
@@ -581,8 +640,19 @@ function matchCard(r,e,i){
   const last=e.legs.at(-1)||{};
   return `<div class="match" style="border-top:5px solid ${e.thru&&last.lead?SIDE[last.lead]:'#8a8670'}"><div class="mh">${sideH(e.m.a,'A','a')}<div class="eyebrow" style="text-align:center">Match ${i+1}<br>${e.thru?'thru '+e.thru:'v'}</div>${sideH(e.m.b,'B','b')}</div>
   <div class="legs">${e.legs.map(l=>`<div class="leg"><span class="muted small">${esc(l.name)}</span><span class="small">${l.lead?esc(names(l.lead==='A'?e.m.a:e.m.b)):''}</span><span class="st" style="background:${l.lead?SIDE[l.lead]:l.thru?'#8a8670':'#c4b994'}">${esc(legTxt(l))}</span></div>`).join('')}</div>
+  ${e.vegas?vegasLine(e):''}
   ${e.eleven?'':`<div class="strip" aria-hidden="true">${e.marks.map(x=>`<i style="background:${x==='A'?SIDE.A:x==='B'?SIDE.B:x==='H'?'#c4b994':''}"></i>`).join('')}</div>`}</div>`;
 }
+const vNum=(n,f)=>`${n}${f?'<sup title="flipped">↺</sup>':''}`;
+const vMoney=(e,x)=>+e.vegas.o.perPoint?` · $${Math.abs(x)*+e.vegas.o.perPoint}`:'';
+function vegasLine(e){const a=e.vegas.pv[0],last=e.vegas.log.filter(Boolean).at(-1),lead=a>0?'A':a<0?'B':null;
+  return `<div class="leg"><span class="muted small">Vegas</span><span class="small">${last?`Hole ${last.h+1}: ${vNum(last.na,last.fa)} v ${vNum(last.nb,last.fb)}${last.why.length?' · '+esc(last.why.join(', ')):''}`:''}</span><span class="st" style="background:${lead?SIDE[lead]:'#8a8670'}">${a?`+${Math.abs(a)}${vMoney(e,a)}`:'Even'}</span></div>`;}
+function vegasCard(r,e,i){const c=course(R_(r)),log=e.vegas.log;let run=0;
+  return `<div class="board"><h3 style="margin-top:0">Match ${i+1} · Vegas card</h3><p class="small" style="margin-top:0"><b style="color:${SIDE.A}">A</b> ${esc(names(e.m.a))} &nbsp;v&nbsp; <b style="color:${SIDE.B}">B</b> ${esc(names(e.m.b))}</p>
+  <div class="scroll"><table><thead><tr><th>Hole</th><th class="c">Par</th><th class="r">A</th><th class="r">B</th><th>What happened</th><th class="r">Points</th><th class="r">Running</th></tr></thead><tbody>
+  ${log.map((x,k)=>{const h=e.m.from+k;if(!x)return `<tr><td>${h+1}</td><td class="c">${c.par[h]}</td><td colspan="5" class="muted">—</td></tr>`;run+=x.signed;
+    return `<tr><td>${h+1}</td><td class="c">${c.par[h]}</td><td class="r">${vNum(x.na,x.fa)}</td><td class="r">${vNum(x.nb,x.fb)}</td><td class="wrap small">${esc(x.why.join(', '))||'<span class="muted">—</span>'}</td><td class="r" style="color:${x.w==='H'?'inherit':SIDE[x.w]}">${x.w==='H'?'Push':x.w+' +'+x.diff}</td><td class="r"><b style="color:${run?SIDE[run>0?'A':'B']:'inherit'}">${run?(run>0?'A':'B')+' +'+Math.abs(run):'Even'}</b></td></tr>`;}).join('')}
+  </tbody></table></div><p class="small muted">↺ = number flipped (high score first). ${esc(vegasOpts(r).basis==='gross'?'Gross':'Net')} scores make the numbers.${+e.vegas.o.perPoint?` Settlement at $${+e.vegas.o.perPoint} a point: ${e.vegas.pv[0]?`${e.vegas.pv[0]>0?'B pays A':'A pays B'} $${Math.abs(e.vegas.pv[0])*+e.vegas.o.perPoint}`:'all square'}.`:''}</p></div>`;}
 function groupCardRR(r,g,gi){
   const ms=structure(r).matches.filter(m=>m.g===gi).map(m=>evalMatch(r,m)),dp=dayPts(r);
   return `<div class="match" style="border-top:5px solid var(--green)"><div class="sxh"><b class="eyebrow" style="color:var(--head)">Group ${gi+1}</b>${g.map(p=>`<span>${esc(nm(p))} · <b class="num">${pts(dp[p])}</b></span>`).join('')}</div>
@@ -627,9 +697,10 @@ function vLeader(){
 /* ----- rules book ----- */
 function scoreTable(r){const f=F(r),bets=f.legs==='nassau'?'front nine, back nine, overall':'holes 1–6, 7–12, 13–18';
   if(f.score==='margin')return `<div class="scroll"><table><thead><tr><th>Each six-hole match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Win by 1 hole</td><td class="r">2</td></tr><tr><td>Win by 2 holes</td><td class="r">3</td></tr><tr><td>Win by 3 or more</td><td class="r">4</td></tr><tr><td>Halve the six</td><td class="r">1 each</td></tr><tr><td>Lose</td><td class="r">0</td></tr><tr><td><b>Maximum for the day</b> (3 matches)</td><td class="r"><b>12</b></td></tr></tbody></table></div>`;
+  if(f.score==='vegas'){const o=vegasOpts(r);return `<div class="scroll"><table><thead><tr><th>Each match (for the championship)</th><th class="r">Points</th></tr></thead><tbody><tr><td>Each hole won (lower Vegas number)</td><td class="r">1</td></tr><tr><td>Each hole pushed</td><td class="r">½ each</td></tr><tr><td>Win a bet: front nine, back nine, overall, on Vegas points</td><td class="r">+2</td></tr><tr><td>Halve a bet</td><td class="r">+1 each</td></tr><tr><td><b>Maximum</b></td><td class="r"><b>24</b></td></tr></tbody></table></div><p class="small muted">Vegas points themselves can swing wildly, so championship points are capped this way. Birdie flips${o.eagle!=='flip'?' and eagle multipliers':''} decide who wins holes and who leads each bet. Both partners earn their side’s points.</p>`;}
   if(f.score==='eleven')return `<div class="scroll"><table><thead><tr><th>Each match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Every side starts with</td><td class="r">11</td></tr><tr><td>Winner: +2, plus 1 for every stroke of difference</td><td class="r">13 + margin</td></tr><tr><td>Loser: minus 1 for every stroke of difference</td><td class="r">11 − margin</td></tr><tr><td>Tied totals</td><td class="r">12 each</td></tr><tr><td><b>Maximum</b> (margin counts up to 11)</td><td class="r"><b>24</b></td></tr></tbody></table></div><p class="small muted">Example: one side finishes net −1, the other net −3. The −3 side wins by 2: 11 + 2 + 2 = 15. The −1 side gets 11 − 2 = 9.${f.need==='duos'?' Both partners earn their side’s points.':''}</p>`;
   return `<div class="scroll"><table><thead><tr><th>Each match</th><th class="r">Points</th></tr></thead><tbody><tr><td>Each hole won</td><td class="r">1</td></tr><tr><td>Each hole halved</td><td class="r">½ each</td></tr><tr><td>Win a bet (${bets})</td><td class="r">+2</td></tr><tr><td>Halve a bet</td><td class="r">+1 each</td></tr><tr><td><b>Maximum</b></td><td class="r"><b>24</b></td></tr></tbody></table></div>${f.need==='duos'?'<p class="small muted">Both partners earn every point their side wins.</p>':''}`;}
-function hcpText(r){const a=+R_(r).allow||100;return `${a===100?'Full':a+'% of'} course handicap. Every player has one net score per hole, and that number counts in every match that hole is part of.`;}
+function hcpText(r){const a=+R_(r).allow||100;if(F(r).score==='vegas'&&vegasOpts(r).basis==='gross')return `Vegas numbers use gross scores, so strokes don’t change the numbers. ${a===100?'Full':a+'% of'} course handicap still counts for the Shadow Stableford, skins and the daily medal.`;return `${a===100?'Full':a+'% of'} course handicap. Every player has one net score per hole, and that number counts in every match that hole is part of.`;}
 function draftResult(r){
   const s=structure(r),f=F(r),k=DK(r),nms=ps=>ps.map(p=>esc(nm(p))).join(' & ');
   if(!s.done){const nx=draftNext(r),sd=isTeam(r)?seeds(firstTeamDay()):seeds(r);
@@ -651,7 +722,7 @@ function weekBook(){
   h+=`<div class="board rb"><h2>2. The Week</h2><div class="scroll"><table><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Partners and groups</th><th class="r">Max pts</th></tr></thead><tbody>
   ${cfg.rounds.map((R,i)=>`<tr><td><b>${esc(dayLabel(i+1))}</b>${R.when?`<br><span class="muted small">${esc(R.when)}</span>`:''}</td><td><a href="#rules" data-act="rb" data-v="${i+1}">${esc(R.name)}</a>${isTeam(i+1)?' <span class="tag" style="background:var(--green)">Team Cup</span>':''}</td><td>${esc(course(R).name)}</td><td>${esc(F(i+1).label)}</td><td>${esc(DRAFTS[DK(i+1)].label)}</td><td class="r">${maxDay(i+1)}</td></tr>`).join('')}
   <tr><td colspan="5"><b>Week</b></td><td class="r"><b>${mx}</b></td></tr></tbody></table></div></div>`;
-  h+=`<div class="board rb"><h2>3. Scoring</h2><p>Each game has its own points table. Partners always earn the same points as their side.</p>${games.map(g=>{const r=cfg.rounds.findIndex((R,i)=>F(i+1).score===g)+1;return `<h3>${g==='margin'?'Singles Sixes':g==='eleven'?'11s':'Nassau and Sixes match play'} · ${cfg.rounds.map((R,i)=>F(i+1).score===g?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}</h3>${scoreTable(r)}`;}).join('')}</div>`;
+  h+=`<div class="board rb"><h2>3. Scoring</h2><p>Each game has its own points table. Partners always earn the same points as their side.</p>${games.map(g=>{const r=cfg.rounds.findIndex((R,i)=>F(i+1).score===g)+1;return `<h3>${g==='margin'?'Singles Sixes':g==='eleven'?'11s':g==='vegas'?'Vegas':'Nassau and Sixes match play'} · ${cfg.rounds.map((R,i)=>F(i+1).score===g?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}</h3>${scoreTable(r)}`;}).join('')}</div>`;
   h+=`<div class="board rb"><h2>4. Partners, groups and drafts</h2><p>Each evening the Individual Championship board is posted, and players are seeded 1–${cfg.players.length} by points (ties: Shadow Stableford). Before ${esc(dayLabel(1))}, seeds go by Handicap Index, lowest first.</p>
   ${dks.map(k=>`<h3>${esc(DRAFTS[k].label)} · ${cfg.rounds.map((R,i)=>DK(i+1)===k?esc(dayLabel(i+1)):null).filter(Boolean).join(', ')}</h3><ul>${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}
   ${td.length?`<h3>The Team Cup draft · before ${esc(dayLabel(td[0]))}</h3><ul><li>The top two in the standings ${td[0]>1?'after '+esc(dayLabel(td[0]-1)):'(by Handicap Index)'} are the captains. First place picks first.</li><li>They snake-draft the other six: 1st, 2nd, 2nd, 1st, 1st, 2nd.</li><li>The same teams play ${td.map(dayLabel).map(esc).join(' and ')}.</li></ul>`:''}
@@ -683,7 +754,7 @@ function dayBook(r){
   ${isTeam(r)?`<h3>The Team Cup</h3><p>${teams()?`<b style="color:${SIDE.A}">${esc(teamName('A'))}:</b> ${teams().A.map(p=>esc(nm(p))).join(', ')}<br><b style="color:${SIDE.B}">${esc(teamName('B'))}:</b> ${teams().B.map(p=>esc(nm(p))).join(', ')}`:'Teams are drafted before the first Team Cup day.'}</p><p class="small muted">Every match today adds the side’s points to its team total, once per side, on top of the individual points each player earns.</p>`:''}
   <h3>Partners and groups: ${esc(DRAFTS[k].label)}</h3><ol>${DRAFTS[k].rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   <h3>${structure(r).done?'Today’s matches':'Matchups'}</h3>${draftResult(r)}
-  <h3>How to play</h3><ol>${f.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+  <h3>How to play</h3><ol>${rulesOf(r).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   <h3>Today’s points</h3>${scoreTable(r)}
   <h3>Handicaps</h3><p>${esc(hcpText(r))}</p>
   <div class="scroll"><table><thead><tr><th>Player</th><th class="r">Strokes today</th><th>Holes you get a stroke</th></tr></thead><tbody>
@@ -735,6 +806,7 @@ function vRounds(){
   <p style="margin-top:0">${esc(f.short)} <a href="#rules" data-act="rbgo" data-v="${r}">Full rules for this day</a></p>${c.tbd?'<p class="warnt">Placeholder scorecard. Add the real par, stroke index, rating and slope in Setup.</p>':''}</div>`;
   if(isTeam(r))h+=cupBoard();
   h+=`<div class="board"><h2>Matches</h2>${matchesPanel(r)}</div>`;
+  if(f.score==='vegas'&&s.done)h+=s.matches.map((m,i)=>vegasCard(r,evalMatch(r,m),i)).join('');
   if(s.done)h+=`<div class="board"><h2>Groups</h2><div class="fgrid">${s.groups.map((g,i)=>`<div><h3>Group ${i+1}</h3>${g.map(p=>`<div class="row sp" style="border-bottom:1px solid var(--line);padding:.35em 0"><span>${teamOf(p)&&isTeam(r)?`<span class="dot" style="background:${SIDE[teamOf(p)]}"></span>`:''}${esc(nm(p))}</span><span class="muted small">gets ${PH(p,R)} · ${pts(dp[p])} pts</span></div>`).join('')}<a class="btn" style="margin-top:.6em" href="#score" data-act="goscore" data-r="${r}" data-g="${i}">Score this group</a></div>`).join('')}</div></div>`;
   return h;
 }
@@ -809,6 +881,16 @@ function vSetup(){
   ${cfg.players.map((p,i)=>`<tr><td>${inp(`players.${i}.name`,p.name)}</td><td style="width:8em">${inp(`players.${i}.hi`,p.hi,'num')}</td>${cfg.rounds.map(R=>`<td class="r">${PH(p.id,R)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Columns show strokes received each day. Use a minus index for plus handicaps.</p></div>
   <div class="board"><h2>Days</h2><p class="small muted" style="margin-top:0">Every day can be changed: the game, whether it counts for the Team Cup, and how partners and groups are set. The rulebook rewrites itself. Changing a day after its picks are made clears that day’s picks. CTP and LD are off unless you enter a hole.</p><div class="scroll"><table class="ptable"><thead><tr><th>Day</th><th>Name</th><th>Course</th><th>Game</th><th>Team Cup</th><th>Partners and groups</th><th>Allowance %</th><th>Date / tee time</th><th>CTP hole</th><th>LD hole</th></tr></thead><tbody>
   ${cfg.rounds.map((R,i)=>`<tr><td>${inp(`rounds.${i}.day`,R.day||'')}</td><td>${inp(`rounds.${i}.name`,R.name)}</td><td>${sel(`rounds.${i}.course`,R.course,cfg.courses.map(c=>[c.id,c.name]))}</td><td>${sel(`rounds.${i}.format`,R.format,FORDER.map(k=>[k,FORMATS[k].label]))}</td><td class="c"><input type="checkbox" data-k="rounds.${i}.team" data-t="bool" ${isTeam(i+1)?'checked':''} ${F(i+1).need==='groups'?'disabled title="Singles Sixes can’t be a team game"':''} aria-label="Team Cup day"></td><td>${sel(`rounds.${i}.draft`,DK(i+1),draftsFor(i+1).map(k=>[k,DRAFTS[k].label]))}</td><td style="width:7em">${inp(`rounds.${i}.allow`,R.allow,'num')}</td><td>${inp(`rounds.${i}.when`,R.when,'text','placeholder="8:10"')}</td><td style="width:6em">${inp(`rounds.${i}.ctp`,R.ctp||'','text','placeholder="none"')}</td><td style="width:6em">${inp(`rounds.${i}.ld`,R.ld||'','text','placeholder="none"')}</td></tr>`).join('')}</tbody></table></div></div>
+  ${cfg.rounds.map((R,i)=>FORMATS[R.format]?.score!=='vegas'?'':(()=>{const o=vegasOpts(i+1),k=x=>`rounds.${i}.vegas.${x}`,chk=(x,l)=>`<label class="f" style="flex-direction:row;align-items:center;gap:.6em"><input type="checkbox" data-k="${k(x)}" data-t="bool" ${o[x]?'checked':''}> ${l}</label>`;
+    return `<div class="board"><h2>Vegas rules · ${esc(dayLabel(i+1))}</h2><p class="small muted" style="margin-top:0">Groups play Vegas differently. Set it the way your group plays; the rulebook and scoring follow.</p><div class="fgrid">
+    <label class="f">Numbers use${sel(k('basis'),o.basis,[['net','Net scores'],['gross','Gross scores']])}</label>
+    ${chk('flip','Birdie flip')}
+    <label class="f">A birdie means${sel(k('flipOn'),o.flipOn,[['gross','A natural (gross) birdie'],['net','A net birdie']])}</label>
+    ${chk('cancel','Both sides birdie: flips cancel')}
+    <label class="f">Eagle${sel(k('eagle'),o.eagle,[['flip','Same as a birdie'],['double','Flip and double the hole'],['triple','Flip and triple the hole']])}</label>
+    <label class="f">Score of 10 or more${sel(k('ten'),o.ten,[['highFirst','Goes first: 4 & 10 = 104'],['lowFirst','Goes second: 4 & 10 = 410'],['cap9','Counts as 9: 4 & 10 = 49']])}</label>
+    ${chk('penalty','Par penalty: both partners over par flips your own number')}
+    <label class="f">Side bet, $ per Vegas point (0 = off)${inp(k('perPoint'),o.perPoint,'num')}</label></div></div>`;})()).join('')}
   <div class="board"><h2>Other business</h2><label class="f">House rules, one per line. These print in the rulebook.<textarea data-k="house" data-t="lines" rows="9">${esc((cfg.house||[]).join('\n'))}</textarea></label></div>
   <div class="board"><div class="row sp"><h2>Courses</h2><button class="btn" data-act="loadlib">${ui.confirm==='loadlib'?'Tap again to load':'Load the JT40 players and courses'}</button></div><p class="small muted" style="margin-top:0">Hole pars and men’s handicaps are from each course’s published scorecard. Pick the tees you’re playing; rating, slope and yardage follow.</p>${cfg.courses.map((c,i)=>`<h3>${esc(c.name)}${c.tbd?' <span class="warnt">placeholder</span>':''}${c.yards?` · ${esc(c.yards)} yds`:''}</h3><div class="fgrid">
    <label class="f">Name${inp(`courses.${i}.name`,c.name)}</label>${(c.tees||[]).length?`<label class="f">Tees<select data-k="courses.${i}.teeSel">${c.tees.map(t=>`<option value="${esc(t.name)}" ${t.name===c.tee?'selected':''}>${esc(t.name)} · ${t.yards} yds · ${t.rating}/${t.slope}</option>`).join('')}</select></label>`:`<label class="f">Tees${inp(`courses.${i}.tee`,c.tee)}</label>`}<label class="f">Rating${inp(`courses.${i}.rating`,c.rating,'num')}</label><label class="f">Slope${inp(`courses.${i}.slope`,c.slope,'num')}</label></div>
@@ -865,7 +947,8 @@ document.addEventListener('change',e=>{
       if(fm[2]==='team'&&draft.teams&&r<=firstTeamDay())mutDraft(d=>{delete d.teams;});
       return;}
     const ts=k.match(/^courses\.(\d+)\.teeSel$/);if(ts){mut(c=>{c.courses[+ts[1]]=withTee(c.courses[+ts[1]],v);});return;}
-    mut(c=>{setPath(c,k,k==='current'?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
+    const vk=k.match(/^rounds\.(\d+)\.vegas\./);
+    mut(c=>{if(vk)c.rounds[+vk[1]].vegas={...VDEF,...(c.rounds[+vk[1]].vegas||{})};setPath(c,k,k==='current'?+v:v);if(/^courses\.\d+\.(par|si|rating|slope)$/.test(k))c.courses[+k.split('.')[1]].tbd=false;});
   }
   if(el.dataset.side){const [rk,k]=el.dataset.side.split('.');const s=clone(side);s[rk]={...(s[rk]||{}),[k]:el.value};save('t/side',s);render();}
 });

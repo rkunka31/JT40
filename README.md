@@ -26,7 +26,9 @@ Loaded by default (Setup → Courses → "Load the JT40 players and courses" rel
 - **Rotation:** groups and pairings are picked to put people with players they haven't played with yet. Pick cards mark players who are "new to you".
 - **Handicaps:** 90% of course handicap for every match by default.
 
-Every day can be changed in Setup: the game, whether it counts for the Team Cup, how partners and groups are set, the allowance, and CTP/LD holes. Games: Singles Sixes, Better-Ball Nassau, Better-Ball Sixes, Singles Nassau, Best-Ball 11s, Singles 11s. Partner and group methods: Rotation groups, Group Draft, Captains' Pick, The Shack Draft, Leaders' Draft, Rotation matchups, Call Your Shot, and for Team Cup days Team pairs and Captains' Snake. The **Rules** tab rebuilds the rulebook from those settings.
+**Vegas** (available for any pairs day): each side's two scores make one number, low score first; the lower number wins the hole by the difference. Birdie flips, eagle multipliers and the other house rules are set per day in Setup (numbers from net or gross scores; natural or net birdies trigger flips; flips cancel when both sides birdie; eagle = flip, ×2 or ×3; 10+ goes first, second, or counts as 9; par penalty; optional $ per point). The Matches tab shows a hole-by-hole Vegas card with every flip and the running total. For the championship, Vegas pays 1 point per hole won (½ for a push) plus +2 per bet (front, back, overall) decided on Vegas points — max 24 like every other day.
+
+Every day can be changed in Setup: the game, whether it counts for the Team Cup, how partners and groups are set, the allowance, and CTP/LD holes. Games: Singles Sixes, Better-Ball Nassau, Better-Ball Sixes, Vegas, Singles Nassau, Best-Ball 11s, Singles 11s. Partner and group methods: Rotation groups, Group Draft, Captains' Pick, The Shack Draft, Leaders' Draft, Rotation matchups, Call Your Shot, and for Team Cup days Team pairs and Captains' Snake. The **Rules** tab rebuilds the rulebook from those settings.
 
 ## What is in the repo
 
